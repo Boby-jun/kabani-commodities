@@ -3,16 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kabani Commodities — Introductory Commodity Brokerage</title>
-  <meta name="description" content="Kabani Commodities is an introductory commodity brokerage in Geneva connecting verified buyers and suppliers." />
+  <title>Kabani Commodities — Introductory Commodity Traders</title>
+  <meta name="description" content="Kabani Commodities are introductory commodity traders in Geneva connecting verified buyers and suppliers." />
   
+  <link rel="preload" as="image" href="images/hero-connection-sm.webp" media="(max-width: 720px)" /><link rel="preload" as="image" href="images/hero-connection.webp" media="(min-width: 721px)" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" href="favicon.ico" sizes="48x48" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=8b93ff3f" />
+  <link rel="stylesheet" href="styles.css?v=d9eabc99" />
 </head>
 <body>
 
@@ -43,7 +44,7 @@
 
   <section id="hero">
     <div class="hero-inner">
-      <p class="hero-eyebrow">Geneva, Switzerland — Introductory Commodity Brokerage</p>
+      <p class="hero-eyebrow">Geneva, Switzerland — Introductory Commodity Traders</p>
       <h1 class="hero-title">We facilitate your access to <span class="accent">global commodities</span></h1>
       <p class="hero-sub">A trusted intermediary connecting verified buyers and suppliers, with discretion and care on every deal.</p>
       <div class="hero-actions">
@@ -58,13 +59,15 @@
       <p class="section-tag">What we trade</p>
       <h2 class="section-title">A wide range of <span class="accent">commodities</span></h2>
       <p class="section-body">Choose a topic to see what is on supply and what is in demand.</p>
-<ul class="topic-list">
-        <li class="topic-row"><div class="topic-main"><h3 class="topic-title">Agro products</h3><p class="topic-items"><a href="coffee.html">Coffee</a>, <a href="tea.html">Tea</a>, <a href="avocado.html">Avocado</a>, <a href="macadamia.html">Macadamia</a>, <a href="flowers.html">Flowers</a></p></div><a class="row-go" href="market.html?topic=agro">View supply &amp; demand</a></li>
-        <li class="topic-row"><div class="topic-main"><h3 class="topic-title">Livestock</h3><p class="topic-items"><a href="poultry.html">Poultry</a></p></div><a class="row-go" href="market.html?topic=livestock">View supply &amp; demand</a></li>
-        <li class="topic-row"><div class="topic-main"><h3 class="topic-title">Fertilisers</h3><p class="topic-items"><a href="urea.html">Urea</a>, <a href="biochar.html">Biochar</a></p></div><a class="row-go" href="market.html?topic=fertilisers">View supply &amp; demand</a></li>
-        <li class="topic-row"><div class="topic-main"><h3 class="topic-title">Oil &amp; energy</h3><p class="topic-items"><a href="oil.html">Oil</a></p></div><a class="row-go" href="market.html?topic=energy">View supply &amp; demand</a></li>
-        <li class="topic-row"><div class="topic-main"><h3 class="topic-title">Metals &amp; minerals</h3><p class="topic-items"><a href="copper.html">Copper</a>, <a href="iron.html">Iron</a>, <a href="sulphur.html">Sulphur</a></p></div><a class="row-go" href="market.html?topic=metals">View supply &amp; demand</a></li>
+<ul class="topic-list" id="topic-list">
+        <li class="topic-row" data-topic="agro"><div class="topic-main"><h3 class="topic-title">Agro products</h3><p class="topic-items"><a href="coffee.html">Coffee</a>, <a href="tea.html">Tea</a>, <a href="avocado.html">Avocado</a>, <a href="macadamia.html">Macadamia</a>, <a href="flowers.html">Flowers</a></p></div><a class="row-go" href="market.html?topic=agro">View supply &amp; demand</a></li>
+        <li class="topic-row" data-topic="livestock"><div class="topic-main"><h3 class="topic-title">Livestock</h3><p class="topic-items"><a href="poultry.html">Poultry</a></p></div><a class="row-go" href="market.html?topic=livestock">View supply &amp; demand</a></li>
+        <li class="topic-row" data-topic="fertilisers"><div class="topic-main"><h3 class="topic-title">Fertilisers</h3><p class="topic-items"><a href="urea.html">Urea</a>, <a href="biochar.html">Biochar</a></p></div><a class="row-go" href="market.html?topic=fertilisers">View supply &amp; demand</a></li>
+        <li class="topic-row" data-topic="energy"><div class="topic-main"><h3 class="topic-title">Oil &amp; energy</h3><p class="topic-items"><a href="oil.html">Oil</a></p></div><a class="row-go" href="market.html?topic=energy">View supply &amp; demand</a></li>
+        <li class="topic-row" data-topic="metals"><div class="topic-main"><h3 class="topic-title">Metals &amp; minerals</h3><p class="topic-items"><a href="copper.html">Copper</a>, <a href="iron.html">Iron</a>, <a href="sulphur.html">Sulphur</a></p></div><a class="row-go" href="market.html?topic=metals">View supply &amp; demand</a></li>
       </ul>
+      <p class="topic-empty" id="topic-empty" hidden>Nothing is listed yet. New commodities appear here as soon as supply or demand is added. <a href="market.html#request">Make a request</a>.</p>
+      <script type="application/json" id="topic-data">[{"id": "agro", "slugs": ["coffee", "tea", "avocado", "macadamia", "flowers"]}, {"id": "livestock", "slugs": ["poultry"]}, {"id": "fertilisers", "slugs": ["urea", "biochar"]}, {"id": "energy", "slugs": ["oil"]}, {"id": "metals", "slugs": ["copper", "iron", "sulphur"]}]</script>
     </div>
   </section>
 
@@ -106,10 +109,10 @@
       <p class="section-tag">Our process</p>
       <h2 class="section-title">Four steps from origin to <span class="accent">deal</span></h2>
       <div class="process-grid">
-        <div class="process-step"><div class="process-number">01</div><h3 class="process-title">Share your requirement</h3><p class="process-body">Tell us what you're buying or selling: commodity, volume, specification, and timeline.</p></div>
-        <div class="process-step"><div class="process-number">02</div><h3 class="process-title">We match verified partners</h3><p class="process-body">We tap our network to shortlist credible counterparties who genuinely fit your requirement.</p></div>
-        <div class="process-step"><div class="process-number">03</div><h3 class="process-title">Negotiate &amp; structure</h3><p class="process-body">We help align terms, contracts, and logistics between both sides of the transaction.</p></div>
-        <div class="process-step"><div class="process-number">04</div><h3 class="process-title">Facilitate &amp; follow through</h3><p class="process-body">We stay engaged through execution, remaining the trusted link between origin and market.</p></div>
+        <div class="process-step"><div class="process-number">01</div><h3 class="process-title">Browse supply and demand</h3><p class="process-body">The Commodities page lists what suppliers offer and what buyers are looking for: origin, volume, quality, shipping terms and the documents behind each offer.</p></div>
+        <div class="process-step"><div class="process-number">02</div><h3 class="process-title">Make a request</h3><p class="process-body">Supplying? Say what you can offer and which documents you can support. Buying? Say what you need. Add the shipping and payment terms you work with.</p></div>
+        <div class="process-step"><div class="process-number">03</div><h3 class="process-title">We review and verify</h3><p class="process-body">Kabani checks every request and every document. It joins the Supply or Demand list only once we have approved it, and each document shows its status.</p></div>
+        <div class="process-step"><div class="process-number">04</div><h3 class="process-title">Connect &amp; follow through</h3><p class="process-body">We introduce matching parties, help align terms, contracts and logistics, and stay engaged through to delivery.</p></div>
       </div>
     </div>
   </section>
@@ -126,7 +129,7 @@
     <div class="foot-grid">
       <div class="foot-brand">
         <div class="footer-logo">Kabani <span>Commodities</span></div>
-        <p>An introductory commodity brokerage connecting verified buyers and suppliers, with discretion and care on every deal.</p>
+        <p>Introductory commodity traders connecting verified buyers and suppliers, with discretion and care on every deal.</p>
       </div>
       <div class="foot-col" role="navigation" aria-label="Company">
         <h2>Company</h2>
@@ -155,6 +158,6 @@
     <p class="login-admin"><a href="admin.html">Are you an admin?</a></p>
   </dialog>
   <script src="firebase-config.js?v=265e529c"></script>
-  <script src="site.js?v=365c78f9"></script>
+  <script src="site.js?v=4e51eccd"></script>
 </body>
 </html>

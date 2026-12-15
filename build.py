@@ -25,7 +25,7 @@ SCALE_WC = '<div class="edge" style="--above:var(--white);--below:var(--cream-so
 SCALE_CW = '<div class="edge" style="--above:var(--cream-soft);--below:var(--white)" aria-hidden="true"><svg viewBox="0 0 1440 44" preserveAspectRatio="none" focusable="false"><path d="M0 44C360 2 1080 2 1440 44Z"/></svg></div>'
 
 
-def head(title, desc, robots=""):
+def head(title, desc, robots="", preload=""):
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,6 +34,7 @@ def head(title, desc, robots=""):
   <title>{E(title)}</title>
   <meta name="description" content="{E(desc)}" />
   {robots}
+  {preload}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -82,7 +83,7 @@ FOOT = SCALE_CW + f"""
     <div class="foot-grid">
       <div class="foot-brand">
         <div class="footer-logo">Kabani <span>Commodities</span></div>
-        <p>An introductory commodity brokerage connecting verified buyers and suppliers, with discretion and care on every deal.</p>
+        <p>Introductory commodity traders connecting verified buyers and suppliers, with discretion and care on every deal.</p>
       </div>
       <div class="foot-col" role="navigation" aria-label="Company">
         <h2>Company</h2>
@@ -194,20 +195,21 @@ def index():
     def names(slugs):
         return ", ".join(f'<a href="{s}.html">{E(BY_SLUG[s]["name"])}</a>' for s in slugs)
     groups = "".join(
-        f'\n        <li class="topic-row"><div class="topic-main"><h3 class="topic-title">{E(n)}</h3><p class="topic-items">{names(s)}</p></div>'
+        f'\n        <li class="topic-row" data-topic="{i}"><div class="topic-main"><h3 class="topic-title">{E(n)}</h3><p class="topic-items">{names(s)}</p></div>'
         f'<a class="row-go" href="market.html?topic={i}">View supply &amp; demand</a></li>'
         for i, n, s in TOPICS)
-    groups = f'<ul class="topic-list">{groups}\n      </ul>\n'
-    steps = [("01", "Share your requirement", "Tell us what you're buying or selling: commodity, volume, specification, and timeline."),
-             ("02", "We match verified partners", "We tap our network to shortlist credible counterparties who genuinely fit your requirement."),
-             ("03", "Negotiate &amp; structure", "We help align terms, contracts, and logistics between both sides of the transaction."),
-             ("04", "Facilitate &amp; follow through", "We stay engaged through execution, remaining the trusted link between origin and market.")]
+    topic_json = json.dumps([{"id": i, "slugs": s} for i, n, s in TOPICS])
+    groups = f'<ul class="topic-list" id="topic-list">{groups}\n      </ul>\n      <p class="topic-empty" id="topic-empty" hidden>Nothing is listed yet. New commodities appear here as soon as supply or demand is added. <a href="market.html#request">Make a request</a>.</p>\n      <script type="application/json" id="topic-data">{topic_json}</script>\n'
+    steps = [("01", "Browse supply and demand", "The Commodities page lists what suppliers offer and what buyers are looking for: origin, volume, quality, shipping terms and the documents behind each offer."),
+             ("02", "Make a request", "Supplying? Say what you can offer and which documents you can support. Buying? Say what you need. Add the shipping and payment terms you work with."),
+             ("03", "We review and verify", "Kabani checks every request and every document. It joins the Supply or Demand list only once we have approved it, and each document shows its status."),
+             ("04", "Connect &amp; follow through", "We introduce matching parties, help align terms, contracts and logistics, and stay engaged through to delivery.")]
     steps_html = "\n".join(f'        <div class="process-step"><div class="process-number">{n}</div><h3 class="process-title">{t}</h3><p class="process-body">{b}</p></div>' for n, t, b in steps)
-    return head("Kabani Commodities — Introductory Commodity Brokerage",
-                "Kabani Commodities is an introductory commodity brokerage in Geneva connecting verified buyers and suppliers.") + nav("home") + f"""
+    return head("Kabani Commodities — Introductory Commodity Traders",
+                "Kabani Commodities are introductory commodity traders in Geneva connecting verified buyers and suppliers.", preload='<link rel="preload" as="image" href="images/hero-connection-sm.webp" media="(max-width: 720px)" /><link rel="preload" as="image" href="images/hero-connection.webp" media="(min-width: 721px)" />') + nav("home") + f"""
   <section id="hero">
     <div class="hero-inner">
-      <p class="hero-eyebrow">Geneva, Switzerland — Introductory Commodity Brokerage</p>
+      <p class="hero-eyebrow">Geneva, Switzerland — Introductory Commodity Traders</p>
       <h1 class="hero-title">We facilitate your access to <span class="accent">global commodities</span></h1>
       <p class="hero-sub">A trusted intermediary connecting verified buyers and suppliers, with discretion and care on every deal.</p>
       <div class="hero-actions">
@@ -314,15 +316,19 @@ def contact():
     chips = "".join(f'<label class="ms-opt"><input type="checkbox" name="commodity" value="{E(c["name"])}" /><span>{E(c["name"])}</span></label>' for c in ITEMS)
     chips += '<label class="ms-opt"><input type="checkbox" name="commodity" value="Other" id="ms-other" /><span>Other</span></label>'
     roles = "".join(f'<label class="chip"><input type="radio" name="role" value="{r}" required /><span>{r}</span></label>' for r in ("Buyer", "Supplier", "Both"))
-    return head("Get in touch — Kabani Commodities", "Contact Kabani Commodities about buying or selling a commodity.") + nav("contact") + f"""
-  <header class="contact-banner">
-    <div class="section-inner">
-      <h1>Let's start a <span>conversation</span></h1>
-      <p>Whether you're sourcing origin commodities or looking for reliable buyers, tell us what you need and we'll connect you with the right counterparties in our network.</p>
-    </div>
-  </header>
-  <main class="contact-page">
-    <div class="section-inner contact-layout">
+    return head("Get in touch — Kabani Commodities", "Contact Kabani Commodities about buying or selling a commodity.", preload='<link rel="preload" as="image" href="images/contact-banner-sm.webp" media="(max-width: 720px)" /><link rel="preload" as="image" href="images/contact-banner.webp" media="(min-width: 721px)" />') + nav("contact") + f"""
+  <main class="contact-page contact-stage">
+    <div class="section-inner contact-grid">
+      <div class="contact-intro">
+        <h1>Let's start a <span>conversation</span></h1>
+        <p>Whether you're sourcing origin commodities or looking for reliable buyers, tell us what you need and we'll connect you with the right counterparties in our network.</p>
+        <aside class="contact-aside">
+          <h2>Geneva, Switzerland</h2>
+          <div class="aside-block"><div class="aside-label">Email</div><a href="mailto:{EMAIL}">{EMAIL}</a><a class="aside-go" href="mailto:{EMAIL}">Write to us</a></div>
+          <div class="aside-block"><div class="aside-label">Phone &amp; WhatsApp</div><a href="https://wa.me/{PHONE_DIGITS}" target="_blank" rel="noopener">{PHONE}</a><a class="aside-go" href="https://wa.me/{PHONE_DIGITS}" target="_blank" rel="noopener">Open WhatsApp</a></div>
+          <p class="aside-note">We reply within 24 hours.</p>
+        </aside>
+      </div>
       <form class="contact-form" onsubmit="handleContactForm(event)">
         <h2 class="form-title">Send us a message</h2>
         <div class="form-section">
@@ -334,11 +340,8 @@ def contact():
             <div class="form-group"><label for="em">Email</label><input id="em" name="email" type="email" inputmode="email" placeholder="name@company.com" autocomplete="email" required /></div>
             <div class="form-group"><label for="co">Company</label><input id="co" name="company" type="text" placeholder="Your company" autocomplete="organization" required /></div>
           </div>
-          {phone_field("ph")}
-        </div>
-        <div class="form-section">
           <div class="form-row form-row-top">
-          <fieldset class="form-group"><legend>I am a</legend><div class="chip-row">{roles}</div></fieldset>
+          {phone_field("ph")}
           <div class="form-group">
             <span class="ms-label" id="ms-label">Commodities of interest</span>
             <div class="ms" id="ms">
@@ -349,18 +352,13 @@ def contact():
             <div class="ms-other" id="ms-other-wrap" hidden><label for="ms-other-text">Which commodity?</label><input id="ms-other-text" name="other_commodity" type="text" maxlength="120" placeholder="e.g. Cocoa, cashew, maize" autocomplete="off" /></div>
           </div>
           </div>
-          <div class="form-group"><label for="msg">Your requirement</label><textarea id="msg" name="requirement" rows="5" required placeholder="Volume, specification, timeline, origin or destination…"></textarea></div>
+          <div class="form-group role-group" role="radiogroup" aria-labelledby="role-l"><span class="ms-label" id="role-l">I am a</span><div class="chip-row">{roles}</div></div>
+          <div class="form-group"><label for="msg">Your requirement</label><textarea id="msg" name="requirement" rows="3" required placeholder="Volume, specification, timeline, origin or destination…"></textarea></div>
         </div>
         <button type="submit" class="form-submit">Send message</button>
         <div id="form-success" role="status" tabindex="-1" style="display:none">Thank you. We'll be in touch within 24 hours.</div>
       </form>
       {phone_data()}
-      <aside class="contact-aside">
-        <h2>Geneva, Switzerland</h2>
-        <div class="aside-block"><div class="aside-label">Email</div><a href="mailto:{EMAIL}">{EMAIL}</a><a class="aside-go" href="mailto:{EMAIL}">Write to us</a></div>
-        <div class="aside-block"><div class="aside-label">Phone &amp; WhatsApp</div><a href="https://wa.me/{PHONE_DIGITS}" target="_blank" rel="noopener">{PHONE}</a><a class="aside-go" href="https://wa.me/{PHONE_DIGITS}" target="_blank" rel="noopener">Open WhatsApp</a></div>
-        <p class="aside-note">We reply within 24 hours.</p>
-      </aside>
     </div>
   </main>
 """ + FOOT
@@ -436,7 +434,7 @@ def market():
                f'<td data-label="Quality">{E(r.get("quality") or "On request")}</td><td data-label="Shipment">{E(r.get("when") or "Flexible")}</td>'
                f'<td data-label="Incoterms">{E(r.get("incoterms") or "On request")}</td>')
         if kind == "demand":
-            out += f'<td data-label="Destination">{E(r.get("port") or r.get("country") or "")}</td>'
+            out += f'<td data-label="Destination">{E(r.get("port") or r.get("country") or "Not specified")}</td>'
         out += f'<td class="cell-date" data-label="Date added">{fmt_added(r.get("added", ""))}</td>'
         label, role = ("Enquire", "Buyer") if kind == "supply" else ("Offer supply", "Supplier")
         return out + f'<td class="col-go">{_go("contact.html?commodity=" + E(BY_SLUG[r["commodity"]]["name"]) + "&amp;role=" + role, label)}</td>'
@@ -477,14 +475,14 @@ def market():
       <section class="market-panel" id="panel-supply" data-type="supply" role="tabpanel" aria-labelledby="tab-supply">
         {DOCS_LEGEND}
         <div class="market-card"><table class="market-table">
-          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th>Incoterms</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
+          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th data-dim="incoterms">Incoterms</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody>{sup_rows}</tbody></table></div>
         {empty}
       </section>
       <section class="market-panel" id="panel-demand" data-type="demand" role="tabpanel" aria-labelledby="tab-demand" hidden>
         {sample_note}
         <div class="market-card"><table class="market-table">
-          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th>Incoterms</th><th>Destination</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
+          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th data-dim="incoterms">Incoterms</th><th data-dim="destination">Destination</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody>{dem_rows}</tbody></table></div>
         {empty}
       </section>
@@ -782,7 +780,7 @@ def detail(c):
         cards += f'<div class="detail-card"><h2>Packaging &amp; shipping</h2><p>{E(c["packaging"])}</p></div>'
     grid = f'\n      <div class="detail-grid">{cards}</div>' if cards else ""
     others = "".join(f'<a href="{o["slug"]}.html">{o["icon"]} {E(o["name"])}</a>' for o in ITEMS if o["slug"] != c["slug"])
-    return head(f"{c['name']} — Kabani Commodities", f"{c['name']} sourcing and brokerage through Kabani Commodities.") + nav("market") + f"""
+    return head(f"{c['name']} — Kabani Commodities", f"{c['name']} sourcing and trading through Kabani Commodities.") + nav("market") + f"""
   <header class="page-header">
     <div class="section-inner">
       <p class="breadcrumb"><a href="index.html">Home</a> / <a href="market.html">Commodities</a> / {name}</p>
@@ -817,7 +815,7 @@ inline = "--inline" in sys.argv
 if inline:
     out = sys.argv[sys.argv.index("--inline") + 1]
     os.makedirs(os.path.join(out, "images"), exist_ok=True)
-    shutil.copy(os.path.join(HERE, "images", "hero-connection.jpg"), os.path.join(out, "images", "hero-connection.jpg"))
+    [shutil.copy(os.path.join(HERE, "images", n), os.path.join(out, "images", n)) for n in ("hero-connection.webp", "hero-connection-sm.webp")]
     css = open(os.path.join(HERE, "styles.css"), encoding="utf-8").read()
     js = open(os.path.join(HERE, "site.js"), encoding="utf-8").read()
     cfgjs = open(os.path.join(HERE, "firebase-config.js"), encoding="utf-8").read()

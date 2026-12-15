@@ -477,24 +477,29 @@ function fmtAdded(v) {
   return m ? (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1] : '\u2014';
 }
 var MarketFilter = (function () {
-  var sel = {}, subs = [], dims = { origin: {}, volume: {}, quality: {}, when: {}, added: {} };
+  var sel = {}, subs = [], dims = { origin: {}, volume: {}, quality: {}, when: {}, incoterms: {}, destination: {}, added: {} };
   // what a listing shows in each column, with the same fallbacks the tables use
   function val(l, d) {
     if (d === 'origin') return l.origin || (l.type === 'supply' ? 'Shared on request' : 'Any');
     if (d === 'when') return l.when || 'Flexible';
     if (d === 'added') return fmtAdded(l.added);
+    if (d === 'destination') return l.port || l.country || '';   // only demand rows have one
     return l[d] || 'On request';
   }
+  // "FOB, CIF" is two terms: a filter on FOB should find it
+  function parts(d, v) { return d === 'incoterms' ? String(v).split(/\s*,\s*/) : [v]; }
   function fire() { subs.forEach(function (f) { f(); }); }
-  function dimOk(v) { return Object.keys(dims).every(function (d) { return !Object.keys(dims[d]).length || !!dims[d][v[d]]; }); }
+  function dimOk(v) {   // a column the list does not have (Destination on Supply) never filters it out
+    return Object.keys(dims).every(function (d) { return !Object.keys(dims[d]).length || v[d] === undefined || parts(d, v[d]).some(function (x) { return !!dims[d][x]; }); });
+  }
   return {
     has: function (slug) { return Object.keys(sel).length === 0 || !!sel[slug]; },
     list: function () { return Object.keys(sel); },
     set: function (slugs) { sel = {}; slugs.forEach(function (s) { sel[s] = true; }); fire(); },
     dim: function (d) { return Object.keys(dims[d]); },
     setDim: function (d, vals) { dims[d] = {}; vals.forEach(function (x) { dims[d][x] = true; }); fire(); },
-    val: val,
-    match: function (l) { return this.has(l.commodity) && dimOk({ origin: val(l, 'origin'), volume: val(l, 'volume'), quality: val(l, 'quality'), when: val(l, 'when'), added: val(l, 'added') }); },
+    val: val, parts: parts,
+    match: function (l) { return this.has(l.commodity) && dimOk({ origin: val(l, 'origin'), volume: val(l, 'volume'), quality: val(l, 'quality'), when: val(l, 'when'), incoterms: val(l, 'incoterms'), destination: l.type === 'demand' ? val(l, 'destination') || 'Not specified' : undefined, added: val(l, 'added') }); },
     matchRow: function (slug, v) { return this.has(slug) && dimOk(v); },
     active: function () { return Object.keys(sel).length > 0 || Object.keys(dims).some(function (d) { return Object.keys(dims[d]).length > 0; }); },
     clear: function () { sel = {}; Object.keys(dims).forEach(function (d) { dims[d] = {}; }); fire(); },
@@ -565,8 +570,8 @@ var MarketFilter = (function () {
     document.querySelectorAll('.market-panel[data-type="supply"], .market-panel[data-type="demand"]').forEach(function (p) {
       var visible = 0;
       p.querySelectorAll('tbody tr').forEach(function (r) {
-        var cell = function (label) { var c = r.querySelector('td[data-label="' + label + '"]'); return c ? c.textContent.trim() : ''; };
-        var off = !MarketFilter.matchRow(r.getAttribute('data-commodity'), { origin: cell('Origin'), volume: cell('Volume'), quality: cell('Quality'), when: cell('Shipment'), added: cell('Date added') });
+        var cell = function (label) { var c = r.querySelector('td[data-label="' + label + '"]'); return c ? c.textContent.trim() : undefined; };
+        var off = !MarketFilter.matchRow(r.getAttribute('data-commodity'), { origin: cell('Origin'), volume: cell('Volume'), quality: cell('Quality'), when: cell('Shipment'), incoterms: cell('Incoterms'), destination: cell('Destination'), added: cell('Date added') });
         r.classList.toggle('is-filtered', off); if (!off) visible++;
       });
       var empty = p.querySelector('.market-empty');
@@ -606,7 +611,7 @@ var MarketFilter = (function () {
 (function columnSlicers() {
   var tools = document.querySelector('.market-tools'), clearBtn = document.getElementById('slicer-clear'), first = document.getElementById('slicer-btn');
   if (!tools || !clearBtn || !first) return;
-  var DIMS = [['origin', 'Origin'], ['volume', 'Volume'], ['quality', 'Quality'], ['when', 'Shipment'], ['added', 'Date added']], parts = {};
+  var DIMS = [['origin', 'Origin'], ['volume', 'Volume'], ['quality', 'Quality'], ['when', 'Shipment'], ['incoterms', 'Incoterms'], ['destination', 'Destination'], ['added', 'Date added']], parts = {};
   var chevron = first.querySelector('svg').outerHTML;
 
   function closeAll(except) {
@@ -632,7 +637,11 @@ var MarketFilter = (function () {
     var list = MarketStore.get();
     DIMS.forEach(function (d) {
       var key = d[0], p = parts[key], seen = {}, vals = [];
-      list.forEach(function (l) { var v = MarketFilter.val(l, key); if (!seen[v]) { seen[v] = true; vals.push(v); } });
+      list.forEach(function (l) {
+        if (key === 'destination' && l.type !== 'demand') return;
+        var v = MarketFilter.val(l, key); if (key === 'destination' && !v) v = 'Not specified';
+        MarketFilter.parts(key, v).forEach(function (x) { if (!seen[x]) { seen[x] = true; vals.push(x); } });
+      });
       vals.sort(function (x, y) { return x.localeCompare(y, undefined, { numeric: true }); });
       var keep = MarketFilter.dim(key).filter(function (v) { return seen[v]; });
       p.panel.textContent = '';
@@ -661,7 +670,7 @@ var MarketFilter = (function () {
   MarketFilter.on(paint);
 
   /* Where the slicers live: inside the column headings of the visible table; in the bar above the map, and on phones (no headings). */
-  var mq = window.matchMedia('(max-width: 720px)');
+  var mq = window.matchMedia('(max-width: 1180px)');   // below this the lists turn into cards with no column headings
   window.__placeSlicers = function () {
     var tab = window.__currentTab ? window.__currentTab() : 'supply';
     tools.hidden = tab === 'request';
@@ -669,6 +678,7 @@ var MarketFilter = (function () {
     var inHeads = tab !== 'map' && !mq.matches && panelEl;
     var wraps = { commodity: first.closest('.slicer') };
     DIMS.forEach(function (d) { wraps[d[0]] = parts[d[0]].wrap; });
+    parts.destination.wrap.hidden = tab === 'supply';   // only the Demand list has a destination
     var mmS = document.getElementById('mm-slicers'), onMap = tab === 'map' && !!mmS;   // on the Map tab the slicers sit right above the map, beside Supply / Demand / Both
     Object.keys(wraps).forEach(function (k) {
       var th = inHeads ? panelEl.querySelector('thead th[data-dim="' + k + '"]') : null;
@@ -823,25 +833,38 @@ var MarketFilter = (function () {
     var c = (DOCS.countries || {})[origin], ren = (c && c.rename) || {};
     return ren[key] || docNames[key] || key;
   }
-  function docCell(type, r) {
-    var items = String(r.docs || '').split(',').filter(Boolean).map(function (x) { var m = /^(.*?)(?::([rog]))?$/.exec(x); return { key: m[1], status: m[2] || 'r' }; });
-    if (!items.length) return 'None listed';
-    var det = document.createElement('details'); det.className = 'docs';
-    var sum = document.createElement('summary'); var cn = document.createElement('span'); cn.className = 'docs-count'; cn.textContent = items.length + (items.length === 1 ? ' document' : ' documents'); sum.appendChild(cn);
-    if (type === 'supply') ['g', 'o', 'r'].forEach(function (k) {
-      var n = items.filter(function (d) { return d.status === k; }).length; if (!n) return;
-      var c = document.createElement('span'); c.className = 'docs-n'; c.title = STATUS[k]; c.setAttribute('aria-label', n + ' ' + STATUS[k].toLowerCase());
-      var dot = document.createElement('i'); dot.className = 'dot dot-' + k; c.appendChild(dot); c.appendChild(document.createTextNode(String(n))); sum.appendChild(c);
-    });
-    var ul = document.createElement('ul');
-    items.forEach(function (d) {
-      var li = document.createElement('li');
-      if (type === 'supply') { var dot = document.createElement('i'); dot.className = 'dot dot-' + d.status; dot.title = STATUS[d.status]; li.appendChild(dot); }
-      li.appendChild(document.createTextNode(docName(d.key, r.origin)));
-      if (type === 'supply') { var sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ' (' + STATUS[d.status] + ')'; li.appendChild(sr); }
+  /* A button under the commodity name opens a pop-up with the document names and their status. Never the files. */
+  var docsDlg = null;
+  function docsDialog() {
+    if (docsDlg) return docsDlg;
+    var d = document.createElement('dialog'); d.className = 'login-dialog docs-dialog'; d.setAttribute('aria-labelledby', 'docs-dlg-title');
+    d.innerHTML = '<button type="button" class="login-close" aria-label="Close">&times;</button><h2 id="docs-dlg-title"></h2><p class="login-lead docs-dlg-sub"></p><ul class="docs-dlg-list"></ul><p class="docs-legend docs-dlg-legend"><span><i class="dot dot-r"></i>To be verified</span><span><i class="dot dot-o"></i>In verification</span><span><i class="dot dot-g"></i>Verified</span></p><p class="docs-dlg-note">Only the names and the status are shown here, never the documents themselves. <a href="contact.html">Ask us</a> if you need more.</p>';
+    d.querySelector('.login-close').addEventListener('click', function () { d.close(); });
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    document.body.appendChild(d); docsDlg = d; return d;
+  }
+  function openDocs(type, r, items) {
+    var d = docsDialog(), supply = type === 'supply';
+    d.querySelector('h2').textContent = supply ? 'Documents available' : 'Documents required';
+    d.querySelector('.docs-dlg-sub').textContent = [byslug[r.commodity], r.origin].filter(Boolean).join(' · ') + ' · ' + items.length + (items.length === 1 ? ' document' : ' documents');
+    var ul = d.querySelector('.docs-dlg-list'); ul.textContent = '';
+    items.forEach(function (it) {
+      var li = document.createElement('li'), nm = document.createElement('span'); nm.textContent = docName(it.key, r.origin);
+      if (supply) { var dot = document.createElement('i'); dot.className = 'dot dot-' + it.status; li.appendChild(dot); }
+      li.appendChild(nm);
+      if (supply) { var st = document.createElement('span'); st.className = 'docs-dlg-status'; st.textContent = STATUS[it.status]; li.appendChild(st); }
       ul.appendChild(li);
     });
-    det.appendChild(sum); det.appendChild(ul); return det;
+    d.querySelector('.docs-dlg-legend').hidden = !supply;
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  }
+  function docButton(type, r) {
+    var items = String(r.docs || '').split(',').filter(Boolean).map(function (x) { var m = /^(.*?)(?::([rog]))?$/.exec(x); return { key: m[1], status: m[2] || 'r' }; });
+    if (!items.length) return null;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'docs-btn';
+    b.textContent = type === 'demand' ? 'See documents required' : 'See documents available';
+    b.addEventListener('click', function () { openDocs(type, r, items); });
+    return b;
   }
   function td(label, node) {
     var c = document.createElement('td'); c.setAttribute('data-label', label);
@@ -855,14 +878,14 @@ var MarketFilter = (function () {
       var a = document.createElement('a'); a.className = 'row-name'; a.href = r.commodity + '.html'; a.textContent = byslug[r.commodity];
       var nameCell = td('Commodity', a); nameCell.className = 'cell-name';
       if (r.details) { var note = document.createElement('span'); note.className = 'row-note'; note.textContent = r.details; nameCell.appendChild(note); }
-      var dc0 = docCell(type, r); if (typeof dc0 !== 'string') nameCell.appendChild(dc0);
+      var db = docButton(type, r); if (db) nameCell.appendChild(db);
       tr.appendChild(nameCell);
       tr.appendChild(td('Origin', r.origin || (type === 'supply' ? 'Shared on request' : 'Any')));
       tr.appendChild(td('Volume', r.volume || 'On request'));
       tr.appendChild(td('Quality', r.quality || 'On request'));
       tr.appendChild(td('Shipment', r.when || 'Flexible'));
       tr.appendChild(td('Incoterms', r.incoterms || 'On request'));
-      if (type === 'demand') tr.appendChild(td('Destination', r.port || r.country || ''));
+      if (type === 'demand') tr.appendChild(td('Destination', r.port || r.country || 'Not specified'));
       var dc = td('Date added', fmtAdded(r.added)); dc.className = 'cell-date'; tr.appendChild(dc);
       var go = document.createElement('td'); go.className = 'col-go';
       var l = document.createElement('a'); l.className = 'row-go';
@@ -893,4 +916,29 @@ var MarketFilter = (function () {
   });
   document.getElementById('login-close').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // click on the dimmed backdrop
+})();
+
+/* Home page, "A wide range of commodities": only commodities that have supply or demand listed right now, and only the topics that contain one.
+   It grows by itself as listings are added in the admin. If the live data cannot be read, the full list stays. */
+(function homeTopics() {
+  var list = document.getElementById('topic-list'), cfg = window.KABANI_FIREBASE;
+  if (!list || !cfg || !cfg.projectId) return;
+  var rows = [].slice.call(list.querySelectorAll('.topic-row')), empty = document.getElementById('topic-empty');
+  var cache = rows.map(function (r) { return { row: r, box: r.querySelector('.topic-items'), links: [].slice.call(r.querySelectorAll('.topic-items a')) }; });
+  list.classList.add('is-loading');
+  var url = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(cfg.projectId) + '/databases/(default)/documents/listings?pageSize=300';
+  fetch(url).then(function (r) { if (!r.ok) throw new Error('not live'); return r.json(); }).then(function (res) {
+    var live = {}, any = false;
+    (res.documents || []).forEach(function (d) {
+      var f = d.fields || {}, t = f.type && f.type.stringValue, c = f.commodity && f.commodity.stringValue;
+      if (c && (t === 'supply' || t === 'demand')) { live[c] = true; any = true; }
+    });
+    cache.forEach(function (c) {
+      var shown = c.links.filter(function (a) { return live[a.getAttribute('href').replace(/\.html$/, '')]; });
+      c.box.textContent = '';
+      shown.forEach(function (a, i) { if (i) c.box.appendChild(document.createTextNode(', ')); c.box.appendChild(a); });
+      c.row.hidden = shown.length === 0;
+    });
+    list.hidden = !any; if (empty) empty.hidden = any;
+  }).catch(function () { /* keep the full list */ }).then(function () { list.classList.remove('is-loading'); });
 })();

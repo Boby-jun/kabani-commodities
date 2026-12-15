@@ -236,24 +236,37 @@ function docCatalogue(slug, origin) {
   return out;
 }
 const decodeDocs = (str) => String(str || '').split(',').filter(Boolean).map((x) => { const m = /^(.*?)(?::([rog]))?$/.exec(x); return { key: m[1], status: m[2] || 'r' }; });
-function docSummary(l) {
-  const items = decodeDocs(l.docs);
-  if (!items.length) return text('None listed');
-  const det = document.createElement('details'); det.className = 'docs';
-  const sum = document.createElement('summary'); const cn = document.createElement('span'); cn.className = 'docs-count'; cn.textContent = items.length + (items.length === 1 ? ' document' : ' documents'); sum.append(cn);
-  if (l.type === 'supply') for (const k of ['g', 'o', 'r']) {
-    const n = items.filter((d) => d.status === k).length; if (!n) continue;
-    const c = document.createElement('span'); c.className = 'docs-n'; c.title = STATUS[k]; c.setAttribute('aria-label', n + ' ' + STATUS[k].toLowerCase());
-    const dot = document.createElement('i'); dot.className = 'dot dot-' + k; c.append(dot, text(String(n))); sum.append(c);
-  }
-  const ul = document.createElement('ul');
-  for (const d of items) {
-    const li = document.createElement('li');
-    if (l.type === 'supply') { const dot = document.createElement('i'); dot.className = 'dot dot-' + d.status; dot.title = STATUS[d.status]; li.append(dot); }
-    li.append(text(docName(d.key, l.origin))); if (l.type === 'supply') { const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ' (' + STATUS[d.status] + ')'; li.append(sr); }
+let docsDlg = null;
+function docsDialog() {
+  if (docsDlg) return docsDlg;
+  const d = document.createElement('dialog'); d.className = 'login-dialog docs-dialog'; d.setAttribute('aria-labelledby', 'docs-dlg-title');
+  d.innerHTML = '<button type="button" class="login-close" aria-label="Close">&times;</button><h2 id="docs-dlg-title"></h2><p class="login-lead docs-dlg-sub"></p><ul class="docs-dlg-list"></ul><p class="docs-legend docs-dlg-legend"><span><i class="dot dot-r"></i>To be verified</span><span><i class="dot dot-o"></i>In verification</span><span><i class="dot dot-g"></i>Verified</span></p>';
+  d.querySelector('.login-close').addEventListener('click', () => d.close());
+  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  document.body.append(d); docsDlg = d; return d;
+}
+function openDocs(l, items) {
+  const d = docsDialog(), supply = l.type === 'supply';
+  d.querySelector('h2').textContent = supply ? 'Documents available' : 'Documents required';
+  d.querySelector('.docs-dlg-sub').textContent = [names[l.commodity] || l.commodity, l.origin].filter(Boolean).join(' · ') + ' · ' + items.length + (items.length === 1 ? ' document' : ' documents');
+  const ul = d.querySelector('.docs-dlg-list'); ul.textContent = '';
+  for (const it of items) {
+    const li = document.createElement('li'), nm = document.createElement('span'); nm.textContent = docName(it.key, l.origin);
+    if (supply) { const dot = document.createElement('i'); dot.className = 'dot dot-' + it.status; li.append(dot); }
+    li.append(nm);
+    if (supply) { const st = document.createElement('span'); st.className = 'docs-dlg-status'; st.textContent = STATUS[it.status]; li.append(st); }
     ul.append(li);
   }
-  det.append(sum, ul); return det;
+  d.querySelector('.docs-dlg-legend').hidden = !supply;
+  d.showModal();
+}
+function docSummary(l) {   // a button under the commodity name that opens the list, or nothing when no documents are listed
+  const items = decodeDocs(l.docs);
+  if (!items.length) return text('');
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'docs-btn';
+  b.textContent = l.type === 'demand' ? 'See documents required' : 'See documents available';
+  b.addEventListener('click', () => openDocs(l, items));
+  return b;
 }
 
 /* ---------- screen ---------- */
