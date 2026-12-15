@@ -105,10 +105,10 @@ FOOT = SCALE_CW + f"""
   <dialog class="login-dialog" id="login-dialog" aria-labelledby="login-title">
     <button type="button" class="login-close" id="login-close" aria-label="Close">&times;</button>
     <h2 id="login-title">Log in</h2>
-    <p class="login-lead">Log in to your Kabani account.</p>
-    <a class="btn-primary" href="admin.html">Log in</a>
-    <p class="login-alt">No account yet? <button type="button" class="slicer-link" id="login-create">Create an account</button></p>
-    <p class="login-note" id="login-note" role="status" hidden>This functionality is under construction. Please contact us if you have any questions. <a href="contact.html">Contact us</a></p>
+    <p class="login-lead">Client accounts are coming soon.</p>
+    <button type="button" class="btn-primary" disabled aria-disabled="true">Log in</button>
+    <p class="login-note" role="status">Coming soon. Until then, please <a href="contact.html">contact us</a> with any questions.</p>
+    <p class="login-admin"><a href="admin.html">Are you an admin?</a></p>
   </dialog>
   <script src="firebase-config.js"></script>
   <script src="site.js"></script>
@@ -404,6 +404,10 @@ def slicer_html():
             f'<div class="slicer-panel" id="slicer-panel" role="group" aria-label="Choose commodities" hidden>'
             f'<p class="slicer-hint">Tick the commodities to show. Nothing ticked shows all.</p>{groups}</div></div>')
 
+DOCS = json.load(open(os.path.join(HERE, "documents.json"), encoding="utf-8"))
+DOCS_LEGEND = ('<p class="docs-legend"><span class="docs-legend-lead">Documents</span><span><i class="dot dot-r"></i>To be verified</span>'
+               '<span><i class="dot dot-o"></i>In verification</span><span><i class="dot dot-g"></i>Verified</span></p>')
+
 BUILTIN_LISTINGS = False  # True shows the placeholder supply rows and sample demand again; real listings come from the admin page
 
 def market():
@@ -429,7 +433,8 @@ def market():
         name = f'<td class="cell-name" data-label="Commodity">{link(r["commodity"])}' + (f'<span class="row-note">{E(r["details"])}</span>' if r.get("details") else "") + "</td>"
         origin = E(r.get("origin") or ("Shared on request" if kind == "supply" else "Any"))
         out = (name + f'<td data-label="Origin">{origin}</td><td data-label="Volume">{E(r.get("volume") or "On request")}</td>'
-               f'<td data-label="Quality">{E(r.get("quality") or "On request")}</td><td data-label="Shipment">{E(r.get("when") or "Flexible")}</td>')
+               f'<td data-label="Quality">{E(r.get("quality") or "On request")}</td><td data-label="Shipment">{E(r.get("when") or "Flexible")}</td>'
+               f'<td data-label="Incoterms">{E(r.get("incoterms") or "On request")}</td>')
         if kind == "demand":
             out += f'<td data-label="Destination">{E(r.get("port") or r.get("country") or "")}</td>'
         out += f'<td class="cell-date" data-label="Date added">{fmt_added(r.get("added", ""))}</td>'
@@ -447,6 +452,7 @@ def market():
     listings = ([{"type": "supply", "commodity": r["commodity"], "volume": r["volume"], "origin": r["origin"], "quality": r["quality"], "when": r["when"]} for r in supply]
                 + [{"type": "demand", "commodity": r["commodity"], "volume": r["volume"], "origin": r.get("origin", ""), "quality": r.get("quality", ""), "when": r.get("when", ""), "port": r.get("port", ""), "country": r.get("country", ""), "sample": bool(r.get("sample"))} for r in demand])
     market_json = json.dumps({"commodities": [{"slug": c["slug"], "name": c["name"], "group": TOPIC_OF[c["slug"]]} for c in ITEMS], "topics": [{"id": i, "name": n, "slugs": s} for i, n, s in TOPICS], "listings": listings})
+    inco_chips = "".join(f'<label class="chip chip-sm" title="{E(t["name"])}"><input type="checkbox" name="incoterm" value="{t["code"]}" aria-label="{t["code"]}, {E(t["name"])}" /><span>{t["code"]}</span></label>' for t in DOCS["incoterms"])
     req_options = "".join(f'<option value="{c["slug"]}">{E(c["name"])}</option>' for c in ITEMS)
     req_countries = "".join(f'<option value="{E(n)}"></option>' for n in sorted(MAPDATA["countries"].keys()))
     port_json = json.dumps(json.load(open(os.path.join(HERE, "ports.json"), encoding="utf-8")), ensure_ascii=False)
@@ -469,15 +475,16 @@ def market():
     </div>
     <div class="section-inner market-body">
       <section class="market-panel" id="panel-supply" data-type="supply" role="tabpanel" aria-labelledby="tab-supply">
+        {DOCS_LEGEND}
         <div class="market-card"><table class="market-table">
-          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
+          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th>Incoterms</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody>{sup_rows}</tbody></table></div>
         {empty}
       </section>
       <section class="market-panel" id="panel-demand" data-type="demand" role="tabpanel" aria-labelledby="tab-demand" hidden>
         {sample_note}
         <div class="market-card"><table class="market-table">
-          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th>Destination</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
+          <thead><tr><th data-dim="commodity">Commodity</th><th data-dim="origin">Origin</th><th data-dim="volume">Volume</th><th data-dim="quality">Quality</th><th data-dim="when">Shipment</th><th>Incoterms</th><th>Destination</th><th data-dim="added">Date added</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody>{dem_rows}</tbody></table></div>
         {empty}
       </section>
@@ -503,9 +510,10 @@ def market():
         <div class="mm-results" id="mm-results" aria-live="polite"></div>
       </section>
       <section class="market-panel" id="panel-request" data-type="request" role="tabpanel" aria-labelledby="tab-request" hidden>
+        <div class="req-layout">
         <div class="req-card">
           <h2 class="req-title">Commodities of interest</h2>
-          <p class="req-lead">Tell us what you want to supply or to buy. We review every request, and once we accept it, it appears in the supply or demand list and on the map.</p>
+          <p class="req-lead">Tell us what you can supply, or what you want to buy, with the shipping terms and the documents that go with it. We review every request before anything is published.</p>
           <form class="req-form" id="request-form" novalidate>
             <div class="form-section">
               <fieldset class="form-group"><legend>I want to</legend><div class="chip-row"><label class="chip"><input type="radio" name="kind" value="supply" required /><span>Supply a commodity</span></label><label class="chip"><input type="radio" name="kind" value="demand" required /><span>Buy a commodity</span></label></div></fieldset>
@@ -513,9 +521,16 @@ def market():
                 <div class="form-group"><label for="rq-commodity">Commodity</label><select id="rq-commodity" name="commodity" required><option value="">Choose a commodity</option>{req_options}<option value="other">Other</option></select></div>
                 <div class="form-group" id="rq-other-wrap" hidden><label for="rq-other">Which commodity?</label><input id="rq-other" name="other_commodity" type="text" maxlength="120" placeholder="e.g. Cocoa, cashew, maize" /></div>
               </div>
+              <div class="form-group" id="rq-specs-wrap" hidden>
+                <h3 class="req-sub2" id="rq-specs-title">Specifications</h3>
+                <div class="form-row rq-specs" id="rq-specs"></div>
+              </div>
+            </div>
+            <div class="form-section">
+              <h3 class="req-sub">Route</h3>
               <div class="form-row">
                 <div class="form-group"><label for="rq-origin" id="rq-origin-l">Country of origin</label><input id="rq-origin" name="origin" type="text" maxlength="160" list="rq-countries" placeholder="Start typing, e.g. Kenya" autocomplete="off" required /></div>
-                <div class="form-group"><label for="rq-dcountry" id="rq-dcountry-l">Country of import</label><input id="rq-dcountry" name="destination_country" type="text" maxlength="160" list="rq-countries" placeholder="Start typing, e.g. Netherlands" autocomplete="off" required /></div>
+                <div class="form-group"><label for="rq-dcountry" id="rq-dcountry-l">Destination country</label><input id="rq-dcountry" name="destination_country" type="text" maxlength="160" list="rq-countries" placeholder="Start typing, e.g. Netherlands" autocomplete="off" required /></div>
               </div>
               <div class="form-row">
                 <div class="form-group"><label for="rq-pol">Port of loading <span class="opt">optional</span></label>
@@ -523,23 +538,35 @@ def market():
                 <div class="form-group"><label for="rq-pod">Port of destination</label>
                   <div class="combo" data-combo="port_destination"><input id="rq-pod" name="port_destination" type="text" maxlength="160" placeholder="Fills in from the country, e.g. Rotterdam" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rq-pod-list" required /><button type="button" class="combo-btn" tabindex="-1" aria-label="Show the list of ports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="combo-panel" hidden><ul id="rq-pod-list" role="listbox"></ul></div></div></div>
               </div>
+            </div>
+            <div class="form-section">
+              <h3 class="req-sub">Volume and timing</h3>
               <div class="form-row">
                 <div class="form-group"><label for="rq-qty">Volume</label>
                   <div class="vol"><input id="rq-qty" name="volume_qty" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 40" required aria-label="Quantity" /><select id="rq-unit" name="volume_unit" required aria-label="Unit"><option value="">Unit</option></select></div></div>
-                <div class="form-group"><label for="rq-when">Date of export / shipment</label><input id="rq-when" name="when" type="text" maxlength="160" placeholder="e.g. March 2027, or Flexible" required /></div>
+                <div class="form-group"><label for="rq-when" id="rq-when-l">Date of export / shipment</label><input id="rq-when" name="when" type="text" maxlength="160" placeholder="e.g. March 2027, or Flexible" required /></div>
               </div>
               <div class="form-row">
                 <div class="form-group"><label for="rq-freq">Frequency</label><select id="rq-freq" name="frequency" required><option value="">Choose</option><option>One-off shipment</option><option>Weekly</option><option>Every two weeks</option><option>Monthly</option><option>Quarterly</option><option>Yearly contract</option></select></div>
-                <div class="form-group"><label for="rq-incoterm">Shipping terms (Incoterm)</label><select id="rq-incoterm" name="incoterm" required><option value="">Choose</option><option>EXW (Ex Works)</option><option>FCA (Free Carrier)</option><option>FOB (Free On Board)</option><option>CFR (Cost and Freight)</option><option>CIF (Cost, Insurance and Freight)</option><option>CIP (Carriage and Insurance Paid)</option><option>DAP (Delivered at Place)</option><option>DDP (Delivered Duty Paid)</option></select></div>
               </div>
+            </div>
+            <div class="form-section">
+              <h3 class="req-sub">Shipping and payment</h3>
+              <fieldset class="form-group" id="rq-inco-set" aria-describedby="rq-inco-note"><legend id="rq-inco-l">Shipping terms (Incoterms) you can offer</legend>
+                <p class="req-hint" id="rq-inco-note">Tick every term you can offer. FOB and CIF are the most common. Hover or long-press a code for its full name.</p>
+                <div class="chip-row" id="rq-inco">{inco_chips}</div></fieldset>
               <div class="form-row">
-                <div class="form-group"><label for="rq-payment">Payment terms</label><select id="rq-payment" name="payment" required><option value="">Choose</option><option>Letter of credit (L/C)</option><option>Bank transfer (T/T)</option><option>Cash against documents (CAD)</option><option>Open to discussion</option></select></div>
+                <div class="form-group"><label for="rq-payment">Payment terms</label><select id="rq-payment" name="payment" required><option value="">Choose</option><option>Letter of credit (L/C) at sight</option><option>Letter of credit (L/C) with deferred payment</option><option>Bank transfer (T/T) in advance</option><option>Part advance, balance against documents</option><option>Cash against documents (CAD)</option><option>Open to discussion</option><option>Other, explained below</option></select></div>
+                <div class="form-group"><label for="rq-paydet">Payment details</label><input id="rq-paydet" name="payment_details" type="text" maxlength="160" placeholder="e.g. 30% advance, 70% on documents" /></div>
               </div>
-              <div class="form-group" id="rq-specs-wrap" hidden>
-                <h3 class="req-sub2" id="rq-specs-title">Specifications</h3>
-                <div class="form-row rq-specs" id="rq-specs"></div>
-              </div>
-              <div class="form-group"><label for="rq-details">More details</label><textarea id="rq-details" name="details" maxlength="600" rows="3" placeholder="Packaging, certifications, payment terms, samples, anything we should know."></textarea></div>
+            </div>
+            <div class="form-section" id="rq-docs-wrap" hidden>
+              <div class="rq-docs-head"><h3 class="req-sub" id="rq-docs-title">Documents you can provide</h3><p class="req-hint" id="rq-docs-note"></p></div>
+              <div class="rq-docs" id="rq-docs"></div>
+              <div class="rq-doc-add"><label for="rq-doc-custom" class="sr-only">Another document</label><input id="rq-doc-custom" type="text" maxlength="80" placeholder="Another document, e.g. Letter from the cooperative" autocomplete="off" /><button type="button" class="rq-add-btn" id="rq-doc-add">Add document</button></div>
+            </div>
+            <div class="form-section">
+              <div class="form-group"><label for="rq-details">More details</label><textarea id="rq-details" name="details" maxlength="600" rows="3" placeholder="Packaging, samples, anything else we should know."></textarea></div>
             </div>
             <div class="form-section">
               <h3 class="req-sub">How can we reach you?</h3>
@@ -562,8 +589,19 @@ def market():
           </form>
           {phone_data()}
         </div>
+        <aside class="req-aside" aria-labelledby="req-aside-title">
+          <h3 id="req-aside-title">What happens next</h3>
+          <ul class="req-steps">
+            <li><strong>We read your request.</strong> We may write to you for the documents or a sample.</li>
+            <li><strong>We verify what you list.</strong> Each document starts as <em>To be verified</em>, turns <em>In verification</em> while we check it, and green once we have seen it.</li>
+            <li><strong>It goes on the list.</strong> Accepted requests appear under Supply or Demand and on the map. Your name and contact details are never shown.</li>
+          </ul>
+          <p class="docs-legend" aria-label="What the document colours mean"><span><i class="dot dot-r"></i>To be verified</span><span><i class="dot dot-o"></i>In verification</span><span><i class="dot dot-g"></i>Verified</span></p>
+        </aside>
+        </div>
       </section>
       <script type="application/json" id="market-data">{market_json}</script>
+      <script type="application/json" id="doc-data">{json.dumps(DOCS, ensure_ascii=False)}</script>
       <p class="market-foot">Looking for something that is not listed? <a href="contact.html">Contact us</a>. Origin for some commodities is shared on request. <span id="market-updated">Updated {updated}</span></p>
     </div>
   </main>
@@ -600,8 +638,22 @@ def admin():
     return head("Admin — Kabani Commodities", "Listings admin.", '<meta name="robots" content="noindex, nofollow" />') + f"""
   <header class="admin-bar">
     <a class="nav-logo" href="index.html">Kabani <span>Commodities</span></a>
-    <div class="admin-user" id="admin-user" hidden><span id="admin-email"></span><button type="button" class="panel-showall" id="admin-signout">Sign out</button></div>
+    <div class="admin-user" id="admin-user" hidden><span id="admin-email"></span><button type="button" class="panel-showall" id="admin-code-open">Access code</button><button type="button" class="panel-showall" id="admin-signout">Sign out</button></div>
   </header>
+  <dialog class="login-dialog" id="code-dialog" aria-labelledby="code-title">
+    <button type="button" class="login-close" id="code-close" aria-label="Close">&times;</button>
+    <h2 id="code-title">Access code</h2>
+    <p class="login-lead">Choose the code you will use with your email to sign in. At least 8 characters; a mix of letters and numbers is best.</p>
+    <form class="admin-email-form code-form" id="code-form" novalidate>
+      <label for="code-new">New access code</label>
+      <input id="code-new" type="password" autocomplete="new-password" minlength="8" required />
+      <label for="code-repeat">Repeat the code</label>
+      <input id="code-repeat" type="password" autocomplete="new-password" minlength="8" required />
+      <button type="submit" class="btn-primary" id="code-save">Save access code</button>
+    </form>
+    <p class="admin-error" id="code-error" role="alert" hidden></p>
+    <p class="admin-sent" id="code-ok" role="status" hidden>Saved. Next time, sign in with your email and this code.</p>
+  </dialog>
   <main class="admin-page">
     <div class="section-inner">
       <p class="admin-preview" id="admin-preview" hidden><strong>Preview mode.</strong> Try the form freely. Nothing here is published and it is forgotten when you close the tab.</p>
@@ -614,11 +666,25 @@ def admin():
       </section>
 
       <section class="admin-card" id="admin-signin" hidden>
-        <h2>Sign in</h2>
-        <p>Use your Kabani Google account to add, edit or remove supply and demand listings.</p>
-        <p class="admin-timeout" id="admin-timeout" role="status" hidden>You were signed out after 30 minutes of inactivity. Sign in again to continue.</p>
-        <button type="button" class="btn-primary" id="admin-signin-btn">Sign in with Google</button>
+        <h2 id="admin-signin-title">Admin sign in</h2>
+        <p id="admin-signin-lead">We email a one-time sign-in link to the admin address. Open it on this device and you stay signed in for 30 days.</p>
+        <p class="admin-timeout" id="admin-timeout" role="status" hidden>Your 30 days are over, so you were signed out. Sign in again to continue.</p>
+        <form class="admin-email-form" id="admin-email-form" novalidate>
+          <label for="admin-email-input">Admin account</label>
+          <input id="admin-email-input" class="is-fixed" type="email" autocomplete="username" readonly tabindex="-1" aria-readonly="true" />
+          <button type="button" class="btn-primary" id="admin-link-btn">Email me a sign-in link</button>
+          <details class="admin-more" id="admin-more">
+            <summary>Use my access code instead</summary>
+            <div class="admin-code-wrap" id="admin-code-wrap">
+              <label for="admin-code-input">Access code</label>
+              <input id="admin-code-input" type="password" autocomplete="current-password" placeholder="Your access code" />
+              <button type="submit" class="btn-primary" id="admin-code-btn">Sign in with my code</button>
+            </div>
+          </details>
+        </form>
+        <p class="admin-sent" id="admin-sent" role="status" hidden></p>
         <p class="admin-error" id="admin-error" role="alert" hidden></p>
+        <p class="admin-alt" id="admin-alt">Or sign in with <button type="button" class="slicer-link" id="admin-signin-btn">Google</button>. Once in, the <strong>Access code</strong> button at the top lets you choose a personal code.</p>
         <p class="admin-try">Just looking? <a href="admin.html?demo=1">Try the form in preview mode</a>.</p>
       </section>
 
@@ -667,6 +733,11 @@ def admin():
             <div class="form-group" data-demand><label for="f-country">Destination country</label><input id="f-country" type="text" maxlength="160" list="country-list" placeholder="Start typing, e.g. Netherlands" /></div>
           </div>
           <datalist id="country-list"></datalist>
+          <fieldset class="form-group inco-set"><legend id="l-inco">Incoterms offered</legend><p class="field-note" id="n-inco">Tick every shipping term you can offer.</p><div class="inco-row" id="f-inco"></div></fieldset>
+          <fieldset class="form-group docs-set" id="docs-set"><legend id="l-docs">Documents available</legend><p class="field-note" id="n-docs"></p>
+            <div class="doc-groups" id="doc-groups"></div>
+            <div class="doc-custom"><label for="doc-custom-input" class="sr-only">Another document</label><input id="doc-custom-input" type="text" maxlength="80" placeholder="Another document, e.g. Letter from the cooperative" /><button type="button" class="panel-showall" id="doc-custom-add">Add document</button></div>
+          </fieldset>
           <div class="form-group"><label for="f-details">More details <em id="details-count">0 / 600</em></label><textarea id="f-details" maxlength="600" rows="3" placeholder="Packaging, certifications, payment terms, samples, anything a buyer or supplier should know."></textarea></div>
           <div class="admin-actions">
             <button type="submit" class="row-go row-go-solid" id="admin-save">Add listing</button>
@@ -689,7 +760,7 @@ def admin():
       </div>
     </div>
   </main>
-  <script type="application/json" id="admin-data">{{"commodities": {cm}, "countries": {countries}, "seed": {seed}, "topics": {topics}}}</script>
+  <script type="application/json" id="admin-data">{{"commodities": {cm}, "countries": {countries}, "seed": {seed}, "topics": {topics}, "docs": {json.dumps(DOCS, ensure_ascii=False)}}}</script>
   <script src="firebase-config.js"></script>
   <script type="module" src="admin.js"></script>
 </body>

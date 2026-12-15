@@ -1,0 +1,417 @@
+{
+  "_note": "Supporting documents. 'base' applies to every commodity; 'profiles' add documents for a kind of product; 'commodities' says which profiles each commodity uses; 'countries' renames documents for an origin country (Kenya first). A document is {key, name, hint}. Keep keys stable once listings use them. The hint only shows in the admin. Edit freely, then run: python3 -I build.py. DRAFT: check the licence bodies and requirements with the authorities and your suppliers.",
+  "incoterms": [
+    {
+      "code": "EXW",
+      "name": "Ex Works"
+    },
+    {
+      "code": "FCA",
+      "name": "Free Carrier"
+    },
+    {
+      "code": "FAS",
+      "name": "Free Alongside Ship"
+    },
+    {
+      "code": "FOB",
+      "name": "Free On Board"
+    },
+    {
+      "code": "CFR",
+      "name": "Cost and Freight"
+    },
+    {
+      "code": "CIF",
+      "name": "Cost, Insurance and Freight"
+    },
+    {
+      "code": "CPT",
+      "name": "Carriage Paid To"
+    },
+    {
+      "code": "CIP",
+      "name": "Carriage and Insurance Paid To"
+    },
+    {
+      "code": "DAP",
+      "name": "Delivered at Place"
+    },
+    {
+      "code": "DPU",
+      "name": "Delivered at Place Unloaded"
+    },
+    {
+      "code": "DDP",
+      "name": "Delivered Duty Paid"
+    }
+  ],
+  "groups": [
+    {
+      "id": "licences",
+      "name": "Company and licences"
+    },
+    {
+      "id": "stock",
+      "name": "Ownership and stock"
+    },
+    {
+      "id": "quality",
+      "name": "Quality and safety"
+    },
+    {
+      "id": "certs",
+      "name": "Certifications"
+    },
+    {
+      "id": "shipping",
+      "name": "Shipping and customs"
+    }
+  ],
+  "base": {
+    "licences": [
+      {
+        "key": "company-reg",
+        "name": "Company registration certificate"
+      },
+      {
+        "key": "past-deals",
+        "name": "Track record: past deals and references",
+        "hint": "Contracts, invoices or bills of lading from earlier shipments, or buyer references."
+      },
+      {
+        "key": "tax-reg",
+        "name": "Tax registration certificate"
+      },
+      {
+        "key": "export-licence",
+        "name": "Export licence or exporter registration",
+        "hint": "Issued by the national regulator for this product."
+      },
+      {
+        "key": "export-permit",
+        "name": "Export permit (per consignment)",
+        "hint": "Usually issued shipment by shipment, after the licence."
+      },
+      {
+        "key": "trade-licence",
+        "name": "Licence to buy and trade locally"
+      },
+      {
+        "key": "movement-permit",
+        "name": "Permit to move goods to the port"
+      }
+    ],
+    "stock": [
+      {
+        "key": "title",
+        "name": "Proof of ownership of the stock"
+      },
+      {
+        "key": "warehouse-receipt",
+        "name": "Warehouse receipt"
+      },
+      {
+        "key": "warehouse-report",
+        "name": "Third-party warehouse report",
+        "hint": "Independent report on the stock held and its storage conditions."
+      },
+      {
+        "key": "producer-contracts",
+        "name": "Purchase contracts or delivery notes from producers"
+      },
+      {
+        "key": "stock-statement",
+        "name": "Stock statement (volume and lot numbers)"
+      },
+      {
+        "key": "qty-inspection",
+        "name": "Independent quantity inspection"
+      }
+    ],
+    "quality": [
+      {
+        "key": "coa",
+        "name": "Quality report or certificate of analysis (accredited laboratory)"
+      },
+      {
+        "key": "processing-report",
+        "name": "Processing or production report"
+      },
+      {
+        "key": "spec-sheet",
+        "name": "Product specification sheet"
+      },
+      {
+        "key": "sample-approval",
+        "name": "Pre-shipment sample approval"
+      }
+    ],
+    "certs": [],
+    "shipping": [
+      {
+        "key": "invoice",
+        "name": "Commercial invoice"
+      },
+      {
+        "key": "packing-list",
+        "name": "Packing list"
+      },
+      {
+        "key": "cert-origin",
+        "name": "Certificate of origin"
+      },
+      {
+        "key": "customs-decl",
+        "name": "Export customs declaration"
+      },
+      {
+        "key": "loading-report",
+        "name": "Loading report (independent inspector)",
+        "hint": "Confirms what was loaded, how much, and in what condition."
+      },
+      {
+        "key": "bill-lading",
+        "name": "Bill of lading"
+      },
+      {
+        "key": "insurance",
+        "name": "Insurance certificate"
+      }
+    ]
+  },
+  "profiles": {
+    "agri": {
+      "quality": [
+        {
+          "key": "phyto",
+          "name": "Phytosanitary certificate",
+          "hint": "Per consignment, from the national plant-protection authority."
+        },
+        {
+          "key": "haccp",
+          "name": "HACCP or food safety certificate"
+        }
+      ],
+      "certs": [
+        {
+          "key": "globalgap",
+          "name": "GlobalG.A.P."
+        },
+        {
+          "key": "brc",
+          "name": "BRC (UK supermarkets)"
+        },
+        {
+          "key": "organic",
+          "name": "Organic certification"
+        },
+        {
+          "key": "fairtrade",
+          "name": "Fairtrade"
+        },
+        {
+          "key": "rainforest",
+          "name": "Rainforest Alliance"
+        },
+        {
+          "key": "halal",
+          "name": "Halal or Kosher certificate"
+        }
+      ],
+      "shipping": [
+        {
+          "key": "eur1",
+          "name": "EUR.1 movement certificate (EU trade)",
+          "hint": "Only where a trade agreement with the EU applies."
+        }
+      ]
+    },
+    "macadamia": {
+      "quality": [
+        {
+          "key": "kernel-grade",
+          "name": "Kernel grade and size report"
+        },
+        {
+          "key": "aflatoxin",
+          "name": "Aflatoxin test result",
+          "hint": "EU limits: aflatoxin B1 2 µg/kg, total aflatoxins 4 µg/kg."
+        },
+        {
+          "key": "moisture",
+          "name": "Moisture test result",
+          "hint": "Kernel moisture is often capped around 2%; check the buyer's specification."
+        }
+      ]
+    },
+    "coffee": {
+      "shipping": [
+        {
+          "key": "ico-cert",
+          "name": "ICO certificate of origin"
+        }
+      ]
+    },
+    "flowers": {
+      "quality": [
+        {
+          "key": "phyto",
+          "name": "Phytosanitary certificate",
+          "hint": "Per consignment, from the national plant-protection authority."
+        }
+      ],
+      "certs": [
+        {
+          "key": "globalgap",
+          "name": "GlobalG.A.P."
+        },
+        {
+          "key": "fairtrade",
+          "name": "Fairtrade"
+        },
+        {
+          "key": "rainforest",
+          "name": "Rainforest Alliance"
+        }
+      ]
+    },
+    "livestock": {
+      "quality": [
+        {
+          "key": "vet-health",
+          "name": "Veterinary health certificate"
+        },
+        {
+          "key": "haccp",
+          "name": "HACCP or food safety certificate"
+        }
+      ],
+      "certs": [
+        {
+          "key": "slaughter-approval",
+          "name": "Slaughterhouse approval or registration"
+        },
+        {
+          "key": "halal",
+          "name": "Halal or Kosher certificate"
+        }
+      ]
+    },
+    "fertiliser": {
+      "quality": [
+        {
+          "key": "sds",
+          "name": "Safety data sheet (SDS)"
+        }
+      ],
+      "certs": [
+        {
+          "key": "iso9001",
+          "name": "ISO 9001 (quality management)"
+        },
+        {
+          "key": "reach",
+          "name": "REACH registration (EU imports)"
+        }
+      ]
+    },
+    "biochar": {
+      "certs": [
+        {
+          "key": "biochar-cert",
+          "name": "Biochar certification (for example EBC)"
+        }
+      ]
+    },
+    "energy": {
+      "quality": [
+        {
+          "key": "sds",
+          "name": "Safety data sheet (SDS)"
+        },
+        {
+          "key": "inspection-report",
+          "name": "Independent inspection report (quality and quantity)"
+        }
+      ]
+    },
+    "metals": {
+      "quality": [
+        {
+          "key": "assay",
+          "name": "Assay or mill certificate"
+        },
+        {
+          "key": "inspection-report",
+          "name": "Independent inspection report (quality and weight)"
+        }
+      ],
+      "certs": [
+        {
+          "key": "due-diligence",
+          "name": "Responsible sourcing declaration"
+        }
+      ]
+    },
+    "sulphur": {
+      "quality": [
+        {
+          "key": "sds",
+          "name": "Safety data sheet (SDS)"
+        }
+      ]
+    }
+  },
+  "commodities": {
+    "coffee": [
+      "agri",
+      "coffee"
+    ],
+    "tea": [
+      "agri"
+    ],
+    "avocado": [
+      "agri"
+    ],
+    "macadamia": [
+      "agri",
+      "macadamia"
+    ],
+    "flowers": [
+      "flowers"
+    ],
+    "poultry": [
+      "livestock"
+    ],
+    "urea": [
+      "fertiliser"
+    ],
+    "biochar": [
+      "fertiliser",
+      "biochar"
+    ],
+    "oil": [
+      "energy"
+    ],
+    "copper": [
+      "metals"
+    ],
+    "iron": [
+      "metals"
+    ],
+    "sulphur": [
+      "metals",
+      "sulphur"
+    ]
+  },
+  "countries": {
+    "Kenya": {
+      "rename": {
+        "tax-reg": "Tax registration (KRA PIN certificate)",
+        "phyto": "Phytosanitary certificate (KEPHIS)",
+        "export-licence": "Export licence or registration (agriculture regulator)"
+      }
+    }
+  }
+}

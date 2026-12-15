@@ -24,13 +24,20 @@ service cloud.firestore {
         && (!('country' in request.resource.data) || ok(request.resource.data.country))
         && (!('added' in request.resource.data) || ok(request.resource.data.added))
         && (!('quality' in request.resource.data) || ok(request.resource.data.quality))
+        && (!('incoterms' in request.resource.data) || ok(request.resource.data.incoterms))
+        && (!('docs' in request.resource.data) || (request.resource.data.docs is string && request.resource.data.docs.size() <= 1500))
         && (!('details' in request.resource.data) || (request.resource.data.details is string && request.resource.data.details.size() <= 600));
       allow delete: if isOwner();
     }
 
+    // Private notes and links to the documents of a listing (same id as the listing). Only the owner can read or write them.
+    match /listingPrivate/{id} {
+      allow read, write: if isOwner();
+    }
+
     // Requests from visitors (Commodities page > Make a request). Anyone may send one; only the owner may read, decide or delete them.
     match /submissions/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['kind', 'commodity', 'otherCommodity', 'origin', 'volume', 'quality', 'when', 'destination', 'details', 'name', 'company', 'email', 'phone', 'volumeQty', 'volumeUnit', 'specs', 'incoterm', 'payment', 'frequency', 'portLoading', 'portDestination', 'destinationCountry', 'status', 'createdAt'])
+      allow create: if request.resource.data.keys().hasOnly(['kind', 'commodity', 'otherCommodity', 'origin', 'volume', 'quality', 'when', 'destination', 'details', 'name', 'company', 'email', 'phone', 'volumeQty', 'volumeUnit', 'specs', 'incoterm', 'payment', 'paymentDetails', 'docs', 'frequency', 'portLoading', 'portDestination', 'destinationCountry', 'status', 'createdAt'])
         && request.resource.data.status == 'pending'
         && request.resource.data.kind in ['supply', 'demand']
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
@@ -51,6 +58,8 @@ service cloud.firestore {
         && (!('destinationCountry' in request.resource.data) || ok(request.resource.data.destinationCountry))
         && request.resource.data.portDestination is string && request.resource.data.portDestination.size() > 0 && ok(request.resource.data.portDestination)
         && (!('payment' in request.resource.data) || ok(request.resource.data.payment))
+        && (!('paymentDetails' in request.resource.data) || ok(request.resource.data.paymentDetails))
+        && (!('docs' in request.resource.data) || (request.resource.data.docs is string && request.resource.data.docs.size() <= 1500))
         && (!('specs' in request.resource.data) || (request.resource.data.specs is string && request.resource.data.specs.size() <= 900))
         && (!('details' in request.resource.data) || (request.resource.data.details is string && request.resource.data.details.size() <= 600));
       allow read, update, delete: if isOwner();

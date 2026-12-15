@@ -143,15 +143,83 @@ function handleContactForm(e) {
     specsTitle.textContent = slug && slug !== 'other' ? 'Specifications for ' + name.toLowerCase() : 'Specifications';
     specsWrap.hidden = !slug;
   }
+  function $id(i) { return document.getElementById(i); }
   function sync() {
     var isOther = commodity.value === 'other'; otherWrap.hidden = !isOther; other.required = isOther;
-    originL.textContent = kind() === 'demand' ? 'Preferred country of origin (or Any)' : 'Country of origin';
-    document.getElementById('rq-dcountry-l').textContent = kind() === 'demand' ? 'Country of import' : 'Destination country';
+    var k = kind(), buy = k === 'demand';
+    originL.textContent = buy ? 'Preferred country of origin (or Any)' : 'Country of origin';
+    $id('rq-dcountry-l').textContent = buy ? 'Country of import' : 'Destination country';
+    $id('rq-when-l').textContent = buy ? 'Needed by' : 'Date of export / shipment';
+    $id('rq-inco-l').textContent = buy ? 'Shipping terms (Incoterms) you accept' : k === 'supply' ? 'Shipping terms (Incoterms) you can offer' : 'Shipping terms (Incoterms)';
+    $id('rq-inco-note').textContent = (buy ? 'Tick every term you would accept.' : 'Tick every term you can offer.') + ' FOB and CIF are the most common. Hover or long-press a code for its full name.';
+    $id('rq-docs-title').textContent = buy ? 'Documents you require from the supplier' : 'Documents you can provide';
+    $id('rq-docs-note').textContent = buy ? 'Tick the documents you need to receive before you buy. Visitors see only the document names.' : 'Tick everything you hold or can obtain. We verify each document before it is marked green. Visitors see only the document names, never the files.';
+    renderDocs();
   }
+
+  /* Documents: the checklist follows the commodity and, for a supplier, the country of origin. Kept in docSel (key -> true). */
+  var DOCS = JSON.parse($id('doc-data').textContent), docNames = {}, docSel = {}, docOpen = {}, docCountry = null;
+  [DOCS.base].concat(Object.keys(DOCS.profiles).map(function (k) { return DOCS.profiles[k]; })).forEach(function (set) {
+    Object.keys(set).forEach(function (g) { set[g].forEach(function (it) { if (!docNames[it.key]) docNames[it.key] = it.name; }); });
+  });
+  function countryKey(v) { v = String(v || '').trim().toLowerCase(); for (var c in DOCS.countries) if (c.toLowerCase() === v) return c; return ''; }
+  function docName(key, origin) { var r = ((DOCS.countries[origin] || {}).rename) || {}; return r[key] || docNames[key] || key; }
+  function catalogue(slug, origin) {
+    var seen = {}, out = [], sets = [DOCS.base].concat((DOCS.commodities[slug] || []).map(function (p) { return DOCS.profiles[p] || {}; }));
+    DOCS.groups.forEach(function (g) {
+      var items = [];
+      sets.forEach(function (set) { (set[g.id] || []).forEach(function (it) { if (!seen[it.key]) { seen[it.key] = 1; items.push({ key: it.key, name: docName(it.key, origin), hint: it.hint || '' }); } }); });
+      if (items.length) out.push({ id: g.id, name: g.name, items: items });
+    });
+    return out;
+  }
+  function selectedDocs() { return Object.keys(docSel); }
+  function renderDocs() {
+    var slug = commodity.value, box = $id('rq-docs'); $id('rq-docs-wrap').hidden = !slug; if (!slug) return;
+    var origin = kind() === 'supply' ? countryKey($id('rq-origin').value) : ''; docCountry = origin;
+    var cat = catalogue(slug, origin), valid = {};
+    cat.forEach(function (g) { g.items.forEach(function (i) { valid[i.key] = 1; }); });
+    Object.keys(docSel).forEach(function (k) { if (k.charAt(0) !== '~' && !valid[k]) delete docSel[k]; });
+    var customs = Object.keys(docSel).filter(function (k) { return k.charAt(0) === '~'; });
+    if (customs.length) cat.push({ id: 'other', name: 'Other documents', items: customs.map(function (k) { return { key: k, name: k.slice(1), hint: '' }; }) });
+    box.textContent = '';
+    cat.forEach(function (g) {
+      var det = document.createElement('details'); det.className = 'rq-docgroup';
+      var sm = document.createElement('summary'), gn = document.createElement('span'), cnt = document.createElement('span'); cnt.className = 'rq-count';
+      gn.textContent = g.name; sm.appendChild(gn); sm.appendChild(cnt); det.appendChild(sm);
+      function count() { var n = g.items.filter(function (i) { return docSel[i.key]; }).length; cnt.textContent = n ? n + ' selected' : ''; }
+      var grid = document.createElement('div'); grid.className = 'rq-docgrid'; det.appendChild(grid);
+      g.items.forEach(function (it) {
+        var lab = document.createElement('label'); lab.className = 'rq-doc';
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!docSel[it.key];
+        var tx = document.createElement('span'); tx.className = 'rq-doc-name'; tx.textContent = it.name;
+        lab.appendChild(cb); lab.appendChild(tx);
+        if (it.hint) { var h = document.createElement('small'); h.textContent = it.hint; tx.appendChild(h); }
+        cb.addEventListener('change', function () {
+          if (cb.checked) docSel[it.key] = true; else delete docSel[it.key];
+          if (g.id === 'other' && !cb.checked) lab.remove();
+          count(); say('');
+        });
+        grid.appendChild(lab);
+      });
+      det.open = docOpen[g.id] !== false;   // open by default; a group the visitor closes stays closed
+      det.addEventListener('toggle', function () { docOpen[g.id] = det.open; });
+      count(); box.appendChild(det);
+    });
+  }
+  function addDoc() {
+    var input = $id('rq-doc-custom'), n = input.value.replace(/[,:|~]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); if (!n) return;
+    if (selectedDocs().filter(function (k) { return k.charAt(0) === '~'; }).length >= 8) { say('You can add up to eight documents of your own.'); return; }
+    docSel['~' + n] = true; input.value = ''; docOpen.other = true; renderDocs();
+  }
+  $id('rq-doc-add').addEventListener('click', addDoc);
+  $id('rq-doc-custom').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addDoc(); } });
+  $id('rq-origin').addEventListener('input', function () { if (kind() === 'supply' && countryKey(this.value) !== docCountry) renderDocs(); });
+
   commodity.addEventListener('change', function () { build(); sync(); });
   [].forEach.call(form.querySelectorAll('input[name="kind"]'), function (r) { r.addEventListener('change', sync); });
-  form.addEventListener('reset', function () { setTimeout(function () { commodity.value = ''; build(); sync(); }, 0); });
-  build(); sync();
+  form.addEventListener('reset', function () { setTimeout(function () { commodity.value = ''; docSel = {}; build(); sync(); }, 0); });
+  build();
 
   /* Ports follow the country: the main port fills in by itself, the list holds the country's other ports, and the visitor can overwrite or pick. */
   var PORTS = JSON.parse(document.getElementById('port-data').textContent), keys = {};
@@ -200,18 +268,23 @@ function handleContactForm(e) {
     return { reset: function () { lastAuto = ''; edited = false; setOpen(false); } };
   });
   form.addEventListener('reset', function () { setTimeout(function () { combos.forEach(function (c) { c.reset(); }); }, 0); });
+  sync();
   function say(msg) { err.textContent = msg || ''; err.hidden = !msg; }
   function str(v) { return { stringValue: String(v == null ? '' : v).trim() }; }
   form.addEventListener('submit', function (e) {
     e.preventDefault(); say('');
     if (form.elements.website && form.elements.website.value) { ok.hidden = false; return; } // honeypot: pretend success to bots
     if (!form.checkValidity()) { form.reportValidity(); return; }
+    var incos = [].map.call(form.querySelectorAll('input[name="incoterm"]:checked'), function (c) { return c.value; });
+    if (!incos.length) { say(kind() === 'demand' ? 'Tick at least one shipping term (Incoterm) you would accept.' : 'Tick at least one shipping term (Incoterm) you can offer.'); $id('rq-inco-set').scrollIntoView({ block: 'center', behavior: 'smooth' }); form.querySelector('input[name="incoterm"]').focus({ preventScroll: true }); return; }
+    if (/^(Part advance|Other)/.test(form.elements.payment.value) && !form.elements.payment_details.value.trim()) { say('Add the payment details: how much is paid when, and how.'); form.elements.payment_details.focus(); return; }
+    if (kind() === 'supply' && !selectedDocs().length) { say('Tick the documents you can provide, or add your own. We need at least one to list your supply.'); $id('rq-docs-wrap').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (!cfg.projectId || !cfg.apiKey) { say('Requests are not switched on yet. Please use the contact form.'); return; }
     var v = function (n) { return form.elements[n] ? form.elements[n].value.trim() : ''; };
     var qual = [], lines = [];
     current.fields.forEach(function (f) { var val = v('spec_' + f.key); lines.push(f.label + ': ' + val); if (f.q) qual.push(val); });
     var data = { kind: kind(), commodity: v('commodity'), otherCommodity: v('other_commodity'), origin: v('origin'), volume: v('volume_qty') + ' ' + v('volume_unit'), volumeQty: v('volume_qty'), volumeUnit: v('volume_unit'),
-      quality: qual.join(', ').slice(0, 160), specs: lines.join('\n').slice(0, 900), when: v('when'), frequency: v('frequency'), incoterm: v('incoterm'), payment: v('payment'),
+      quality: qual.join(', ').slice(0, 160), specs: lines.join('\n').slice(0, 900), when: v('when'), frequency: v('frequency'), incoterm: incos.join(', '), payment: v('payment'), paymentDetails: v('payment_details'), docs: selectedDocs().join(',').slice(0, 1200),
       destinationCountry: v('destination_country'), portLoading: v('port_loading'), portDestination: v('port_destination'), details: v('details'), name: v('name'), company: v('company'), email: v('email'), phone: (v('phone_code') + ' ' + v('phone')).trim() };
     var fields = {}; Object.keys(data).forEach(function (k) { fields[k] = str(data[k]); });
     fields.status = str('pending'); fields.createdAt = { timestampValue: new Date().toISOString() };
@@ -722,7 +795,8 @@ var MarketFilter = (function () {
     var docs = (res[1].documents || []).map(function (d) {
       return { type: str(d.fields, 'type'), commodity: str(d.fields, 'commodity'), volume: str(d.fields, 'volume'),
                origin: str(d.fields, 'origin'), when: str(d.fields, 'when'), port: str(d.fields, 'port'), country: str(d.fields, 'country'),
-               quality: str(d.fields, 'quality'), details: str(d.fields, 'details'), added: str(d.fields, 'added') };
+               quality: str(d.fields, 'quality'), details: str(d.fields, 'details'), added: str(d.fields, 'added'),
+               incoterms: str(d.fields, 'incoterms'), docs: str(d.fields, 'docs') };
     }).filter(function (d) { return byslug[d.commodity] && (d.type === 'supply' || d.type === 'demand'); });
     docs.sort(function (a, b) { return order[a.commodity] - order[b.commodity] || a.origin.localeCompare(b.origin); });
     render('supply', docs.filter(function (d) { return d.type === 'supply'; }));
@@ -739,6 +813,36 @@ var MarketFilter = (function () {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
     return m ? (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1] : '—';
   }
+  /* supporting documents: names and a colour only. r = to be verified, o = in verification, g = verified (supply). */
+  var DOCS = JSON.parse((document.getElementById('doc-data') || { textContent: '{}' }).textContent), STATUS = { r: 'To be verified', o: 'In verification', g: 'Verified' }, docNames = {};
+  [DOCS.base || {}].concat(Object.keys(DOCS.profiles || {}).map(function (k) { return DOCS.profiles[k]; })).forEach(function (set) {
+    Object.keys(set).forEach(function (g) { set[g].forEach(function (it) { if (!docNames[it.key]) docNames[it.key] = it.name; }); });
+  });
+  function docName(key, origin) {
+    if (key.charAt(0) === '~') return key.slice(1);
+    var c = (DOCS.countries || {})[origin], ren = (c && c.rename) || {};
+    return ren[key] || docNames[key] || key;
+  }
+  function docCell(type, r) {
+    var items = String(r.docs || '').split(',').filter(Boolean).map(function (x) { var m = /^(.*?)(?::([rog]))?$/.exec(x); return { key: m[1], status: m[2] || 'r' }; });
+    if (!items.length) return 'None listed';
+    var det = document.createElement('details'); det.className = 'docs';
+    var sum = document.createElement('summary'); var cn = document.createElement('span'); cn.className = 'docs-count'; cn.textContent = items.length + (items.length === 1 ? ' document' : ' documents'); sum.appendChild(cn);
+    if (type === 'supply') ['g', 'o', 'r'].forEach(function (k) {
+      var n = items.filter(function (d) { return d.status === k; }).length; if (!n) return;
+      var c = document.createElement('span'); c.className = 'docs-n'; c.title = STATUS[k]; c.setAttribute('aria-label', n + ' ' + STATUS[k].toLowerCase());
+      var dot = document.createElement('i'); dot.className = 'dot dot-' + k; c.appendChild(dot); c.appendChild(document.createTextNode(String(n))); sum.appendChild(c);
+    });
+    var ul = document.createElement('ul');
+    items.forEach(function (d) {
+      var li = document.createElement('li');
+      if (type === 'supply') { var dot = document.createElement('i'); dot.className = 'dot dot-' + d.status; dot.title = STATUS[d.status]; li.appendChild(dot); }
+      li.appendChild(document.createTextNode(docName(d.key, r.origin)));
+      if (type === 'supply') { var sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = ' (' + STATUS[d.status] + ')'; li.appendChild(sr); }
+      ul.appendChild(li);
+    });
+    det.appendChild(sum); det.appendChild(ul); return det;
+  }
   function td(label, node) {
     var c = document.createElement('td'); c.setAttribute('data-label', label);
     c.appendChild(typeof node === 'string' ? document.createTextNode(node) : node); return c;
@@ -751,11 +855,13 @@ var MarketFilter = (function () {
       var a = document.createElement('a'); a.className = 'row-name'; a.href = r.commodity + '.html'; a.textContent = byslug[r.commodity];
       var nameCell = td('Commodity', a); nameCell.className = 'cell-name';
       if (r.details) { var note = document.createElement('span'); note.className = 'row-note'; note.textContent = r.details; nameCell.appendChild(note); }
+      var dc0 = docCell(type, r); if (typeof dc0 !== 'string') nameCell.appendChild(dc0);
       tr.appendChild(nameCell);
       tr.appendChild(td('Origin', r.origin || (type === 'supply' ? 'Shared on request' : 'Any')));
       tr.appendChild(td('Volume', r.volume || 'On request'));
       tr.appendChild(td('Quality', r.quality || 'On request'));
       tr.appendChild(td('Shipment', r.when || 'Flexible'));
+      tr.appendChild(td('Incoterms', r.incoterms || 'On request'));
       if (type === 'demand') tr.appendChild(td('Destination', r.port || r.country || ''));
       var dc = td('Date added', fmtAdded(r.added)); dc.className = 'cell-date'; tr.appendChild(dc);
       var go = document.createElement('td'); go.className = 'col-go';
@@ -769,17 +875,12 @@ var MarketFilter = (function () {
 
 /* Log in: opens a small dialog. Creating an account is not available yet, so it says so. */
 (function loginDialog() {
-  var admin = false, IDLE_MS = 30 * 60 * 1000;
+  var admin = false, IDLE_MS = 30 * 24 * 60 * 60 * 1000;   // a sign-in lasts 30 days
   try {
     admin = localStorage.getItem('kabani-admin') === '1';
     var seen = Number(localStorage.getItem('kabani-admin-seen')) || 0;
-    if (admin && seen && Date.now() - seen > IDLE_MS) { // idle for 30+ minutes: back to "Log in"; admin.js ends the saved session
+    if (admin && seen && Date.now() - seen > IDLE_MS) { // 30 days since signing in: back to "Log in"; admin.js ends the saved session
       admin = false; localStorage.removeItem('kabani-admin');
-    } else if (admin) {
-      var last = 0; // browsing the public pages counts as activity, so the 30 minutes restart
-      var bump = function () { var n = Date.now(); if (n - last < 20000) return; last = n; try { localStorage.setItem('kabani-admin-seen', String(n)); } catch (e) { /* ignore */ } };
-      ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, bump, { passive: true, capture: true }); });
-      bump();
     }
   } catch (e) { /* storage blocked */ }
   if (admin) { // signed in as the owner before: the link goes straight to the admin page
@@ -787,11 +888,9 @@ var MarketFilter = (function () {
   }
   var dlg = document.getElementById('login-dialog');
   if (!dlg || typeof dlg.showModal !== 'function') return; // without dialog support the links go straight to admin.html
-  var note = document.getElementById('login-note');
   document.querySelectorAll('a[data-login]').forEach(function (a) {
-    a.addEventListener('click', function (e) { e.preventDefault(); note.hidden = true; dlg.showModal(); });
+    a.addEventListener('click', function (e) { e.preventDefault(); dlg.showModal(); });
   });
-  document.getElementById('login-create').addEventListener('click', function () { note.hidden = false; });
   document.getElementById('login-close').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // click on the dimmed backdrop
 })();
