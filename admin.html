@@ -13,7 +13,7 @@
   <link rel="icon" href="favicon.ico" sizes="48x48" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=d9eabc99" />
+  <link rel="stylesheet" href="styles.css?v=5601d1da" />
 </head>
 <body>
 
@@ -48,20 +48,17 @@
 
       <section class="admin-card" id="admin-signin" hidden>
         <h2 id="admin-signin-title">Admin sign in</h2>
-        <p id="admin-signin-lead">We email a one-time sign-in link to the admin address. Open it on this device and you stay signed in for 30 days.</p>
+        <p id="admin-signin-lead">Enter your access code and you stay signed in for 30 days. No code yet, or forgotten it? We can email a one-time sign-in link instead.</p>
         <p class="admin-timeout" id="admin-timeout" role="status" hidden>Your 30 days are over, so you were signed out. Sign in again to continue.</p>
         <form class="admin-email-form" id="admin-email-form" novalidate>
           <label for="admin-email-input">Admin account</label>
           <input id="admin-email-input" class="is-fixed" type="email" autocomplete="username" readonly tabindex="-1" aria-readonly="true" />
-          <button type="button" class="btn-primary" id="admin-link-btn">Email me a sign-in link</button>
-          <details class="admin-more" id="admin-more">
-            <summary>Use my access code instead</summary>
-            <div class="admin-code-wrap" id="admin-code-wrap">
-              <label for="admin-code-input">Access code</label>
-              <input id="admin-code-input" type="password" autocomplete="current-password" placeholder="Your access code" />
-              <button type="submit" class="btn-primary" id="admin-code-btn">Sign in with my code</button>
-            </div>
-          </details>
+          <div class="admin-code-wrap" id="admin-code-wrap">
+            <label for="admin-code-input">Access code</label>
+            <input id="admin-code-input" type="password" autocomplete="current-password" placeholder="Your access code" />
+            <button type="submit" class="btn-primary" id="admin-code-btn">Sign in</button>
+          </div>
+          <p class="admin-more" id="admin-more">Forgot it, or no code yet? <button type="button" class="slicer-link" id="admin-link-btn">Email me a sign-in link</button></p>
         </form>
         <p class="admin-sent" id="admin-sent" role="status" hidden></p>
         <p class="admin-error" id="admin-error" role="alert" hidden></p>

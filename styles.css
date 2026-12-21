@@ -1384,3 +1384,55 @@
       .contact-stage::before { background-image: linear-gradient(180deg, rgba(12,18,16,0.66) 0%, rgba(12,18,16,0.55) 100%), url('images/contact-banner-sm.webp'); }
       #sourcing .map-stage, #panel-map .map-stage { background-image: url('images/sourcing-ship-sm.webp'); }
     }
+
+    /* ── PHONE POLISH (iPhone widths) ──
+       Tabs fit as a segmented control, filters sit in a tidy two-column grid, every tap target is at least 44px tall. */
+    @media (max-width: 720px) {
+      .seg[role="tablist"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px; border-radius: 28px; }
+      .seg[role="tablist"] button, .market-bar .seg[role="tablist"] button { min-height: 44px; padding: 10px 6px; font-size: 14px; gap: 6px; white-space: nowrap; justify-content: center; }
+      .seg[role="tablist"] #tab-request { grid-column: 1 / -1; }
+      .seg[role="tablist"] span { padding: 3px 7px; }
+
+      .market-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .market-tools .slicer { min-width: 0; }
+      .market-tools .slicer-btn { width: 100%; max-width: none; min-height: 44px; justify-content: space-between; padding: 10px 14px; font-size: 14px; }
+      .market-tools .slicer-clear { grid-column: 1 / -1; min-height: 44px; justify-self: start; }
+      .mm-slicers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .mm-slicers .slicer { min-width: 0; }
+      .mm-slicers .slicer-btn { width: 100%; max-width: none; min-height: 44px; justify-content: space-between; padding: 10px 14px; font-size: 14px; }
+      .mm-slicers .slicer-clear { grid-column: 1 / -1; justify-self: start; min-height: 44px; }
+
+      .docs-legend { gap: 6px 16px; margin: 4px 0 14px; }
+      .market-table td.col-go .btn-outline, .market-table td.col-go a, .docs-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+      .market-tools > .slicer:nth-last-child(2):nth-child(odd), .mm-slicers > .slicer:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
+      /* iOS Safari zooms the page when a field under 16px is focused */
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+      #panel-request { margin-top: 16px; }
+      .hamburger { min-width: 44px; min-height: 44px; align-items: center; padding: 10px; margin-right: -10px; }
+      .row-go { padding: 12px 18px; min-height: 44px; display: inline-flex; align-items: center; font-size: 13.5px; }
+      .topic-items a { display: inline-block; padding: 6px 0; }
+      .contact-aside a, .nav-login { display: inline-block; padding-top: 10px; padding-bottom: 10px; }
+      .btn-primary, .btn-outline, .form-submit { min-height: 48px; }
+      .map-controls { gap: 6px; }
+      .map-controls button { width: 40px; height: 40px; }
+      .panel-showall { min-height: 44px; }
+      .admin-bar .nav-logo, .admin-bar a { display: inline-flex; align-items: center; min-height: 44px; }
+      .other-list a { min-height: 44px; display: inline-flex; align-items: center; }
+      .breadcrumb a { display: inline-block; padding: 10px 0; }
+      .seg-sm button { min-height: 44px; }
+      .docs-dlg-list li { align-items: flex-start; }
+      .docs-dlg-list li > i.dot { align-self: flex-start; margin-top: 6px; }
+      .docs-dlg-list li > span:not(.docs-dlg-status) { flex: 1 1 calc(100% - 24px); }
+      .slicer-opt { padding: 11px 6px; }
+      .slicer-opt input { width: 20px; height: 20px; }
+      .foot-col ul { gap: 0; }
+      .foot-col li a { display: inline-block; padding: 11px 0; }
+      .foot-bottom a { display: inline-flex; align-items: center; min-height: 44px; }
+      .market-table td.cell-name a { display: inline-block; padding: 11px 0 8px; }
+    }
+
+    /* Admin sign in: the access code is the main way in, the email link is the fallback */
+    .admin-more { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 20px; font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); }
+    .admin-email-form .admin-code-wrap { margin-top: 6px; }
+    .admin-email-form .admin-code-wrap .btn-primary { align-self: flex-start; margin-top: 8px; }
+    .admin-more .slicer-link { font-size: 13.5px; padding: 10px 0; }
