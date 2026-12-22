@@ -666,7 +666,7 @@ def admin():
 
       <section class="admin-card" id="admin-signin" hidden>
         <h2 id="admin-signin-title">Admin sign in</h2>
-        <p id="admin-signin-lead">Enter your access code and you stay signed in for 30 days. No code yet, or forgotten it? We can email a one-time sign-in link instead.</p>
+        <p id="admin-signin-lead">Enter your access code and you stay signed in for 30 days.</p>
         <p class="admin-timeout" id="admin-timeout" role="status" hidden>Your 30 days are over, so you were signed out. Sign in again to continue.</p>
         <form class="admin-email-form" id="admin-email-form" novalidate>
           <label for="admin-email-input">Admin account</label>

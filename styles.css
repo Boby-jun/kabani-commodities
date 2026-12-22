@@ -1001,7 +1001,7 @@
     .req-item-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     .req-date { font-size: 13px; color: var(--ink-soft); }
     .req-name { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
-    .req-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 24px; margin: 0; }
+    .req-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 24px; margin: 0; }   /* auto-fill: the commodity questions below keep the same columns */
     .req-grid dt { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
     .req-grid dd { margin: 2px 0 0; font-size: 15px; font-weight: 500; }
     .req-details { font-size: 14.5px; line-height: 1.6; color: var(--ink); background: var(--cream-soft); border-radius: 12px; padding: 12px 14px; }
@@ -1507,3 +1507,28 @@
     .doc-groups { overflow: visible; }   /* a status list must be able to open past the card */
     .doc-groups > :first-child { border-radius: 15px 15px 0 0; }
     .doc-groups > :last-child { border-radius: 0 0 15px 15px; }
+
+    /* ===== Admin sign-in: the whole card on one screen, no scrolling ===== */
+    body:has(#admin-signin:not([hidden])) { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+    body:has(#admin-signin:not([hidden])) .admin-page { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; padding: 20px 0; }
+    .admin-page:has(#admin-signin:not([hidden])) .section-inner { width: 100%; box-sizing: border-box; }
+    #admin-signin { margin-top: 0; padding: 24px 28px; }
+    #admin-signin p { margin-bottom: 10px; line-height: 1.55; }
+    #admin-signin .admin-email-form { margin: 14px 0 0; }
+    #admin-signin .admin-email-form input { min-height: 46px; padding-top: 11px; padding-bottom: 11px; }
+    #admin-signin .admin-email-form .btn-primary { margin-top: 6px; }
+    #admin-signin .admin-more { margin: 4px 0 6px; }
+    #admin-signin .admin-alt, #admin-signin .admin-try { margin: 0 0 4px; font-size: 13px; }
+    @media (min-width: 900px) {
+      .admin-page:has(#admin-signin:not([hidden])) .section-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px); column-gap: 64px; max-width: 1120px; padding: 0 40px; }
+      .admin-page:has(#admin-signin:not([hidden])) .section-title { grid-column: 1; grid-row: 1; align-self: end; margin-bottom: 14px; }
+      .admin-page:has(#admin-signin:not([hidden])) .admin-lead { grid-column: 1; grid-row: 2; align-self: start; margin-bottom: 0; }
+      .admin-page:has(#admin-signin:not([hidden])) #admin-signin { grid-column: 2; grid-row: 1 / span 2; align-self: center; max-width: none; }
+    }
+    @media (max-width: 899px) {
+      body:has(#admin-signin:not([hidden])) .admin-bar { height: 60px; }
+      body:has(#admin-signin:not([hidden])) .admin-page { justify-content: flex-start; padding: 10px 0; }
+      .admin-page:has(#admin-signin:not([hidden])) .section-title { font-size: 28px; margin: 0 0 12px; }
+      .admin-page:has(#admin-signin:not([hidden])) .admin-lead { display: none; }
+      #admin-signin { padding: 18px; max-width: 520px; }
+    }
