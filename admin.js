@@ -10,6 +10,7 @@ const order = Object.fromEntries(data.commodities.map((c, i) => [c.slug, i]));
 const demo = new URLSearchParams(location.search).has('demo');
 const views = ['admin-setup', 'admin-signin', 'admin-denied', 'admin-app'];
 const show = (id) => views.forEach((v) => { $(v).hidden = v !== id; });
+let verifyApi = null; // set once Firebase is ready: resend the verification link / refresh after it was opened
 
 for (const n of data.countries) { const o = document.createElement('option'); o.value = n; $('country-list').append(o); }
 (function shipmentSuggestions() {
@@ -151,7 +152,8 @@ async function firebaseStore(onUser) {
   });
   /* Access code: set or change it while signed in. The code becomes the password of the same account, so nothing else changes. */
   const dlg = $('code-dialog'), cform = $('code-form'), cerr = $('code-error'), cok = $('code-ok');
-  $('admin-code-open').addEventListener('click', () => { cform.reset(); cerr.hidden = true; cok.hidden = true; dlg.showModal(); $('code-new').focus(); });
+  const cokDefault = cok.textContent;
+  $('admin-code-open').addEventListener('click', () => { cform.reset(); cerr.hidden = true; cok.hidden = true; cok.textContent = cokDefault; dlg.showModal(); $('code-new').focus(); });
   $('code-close').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
   cform.addEventListener('submit', async (e) => {
@@ -167,6 +169,10 @@ async function firebaseStore(onUser) {
       if (user.providerData.some((p) => p.providerId === 'password')) await A.updatePassword(user, a1);
       else await A.linkWithCredential(user, A.EmailAuthProvider.credential(user.email, a1));
       cform.reset(); cok.hidden = false;
+      await user.reload();
+      if (!user.emailVerified) { // saving a code can reset the verified flag: send the link now so the next sign-in is not blocked
+        try { await A.sendEmailVerification(user, { url: location.origin + location.pathname }); cok.textContent = 'Saved. Your email now needs verifying once: we sent you a link. Open it, then reload this page.'; } catch (x) { /* the denied page offers it again */ }
+      }
     } catch (err) {
       const c = err.code || '';
       bad(c === 'auth/requires-recent-login' ? 'For safety, sign out and sign in again, then set the code.'
@@ -177,6 +183,21 @@ async function firebaseStore(onUser) {
   });
   $('admin-signout').addEventListener('click', () => A.signOut(auth));
   signOutNow = () => A.signOut(auth);
+  verifyApi = {
+    send: () => A.sendEmailVerification(auth.currentUser, { url: location.origin + location.pathname }),
+    refresh: async () => { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); location.reload(); }
+  };
+  const vmsg = (m, bad) => { const p = $('admin-verify-msg'); p.textContent = m || ''; p.hidden = !m; p.style.color = bad ? '#9B2C1F' : ''; };
+  $('admin-verify-send').addEventListener('click', async () => {
+    const btn = $('admin-verify-send'); btn.disabled = true; vmsg('');
+    try { await verifyApi.send(); vmsg('Sent. Open the link in the email (check spam too), then click "I opened the link, continue".'); }
+    catch (err) { vmsg(err.code === 'auth/too-many-requests' ? 'Too many requests. Wait a few minutes and try again.' : 'Could not send the link (' + (err.code || err.message) + ').', true); }
+    btn.disabled = false;
+  });
+  $('admin-verify-done').addEventListener('click', async () => {
+    vmsg('');
+    try { await verifyApi.refresh(); } catch (err) { vmsg('Could not refresh (' + (err.code || err.message) + '). Sign out and in again.', true); }
+  });
   const markLive = () => { sessionStorage.setItem('kabani-live', '1'); return F.setDoc(F.doc(db, 'meta', 'live'), { updatedAt: F.serverTimestamp() }, { merge: true }); };
   const api = {
     live: true,
@@ -305,7 +326,9 @@ function render() {
     if (isDemand) tr.append(cell([l.port, l.country].filter(Boolean).join(', '), 'Destination'));
     const added = cell(fmtAdded(l.added), 'Date added'); added.className = 'cell-date'; tr.append(added);
     const actions = document.createElement('td'); actions.className = 'col-go';
-    actions.append(button('Edit', 'panel-showall', () => fill(l, true)), ' ', button('Duplicate', 'panel-showall', () => fill(l, false)), ' ', button('Delete', 'panel-showall admin-del', () => remove(l)));
+    const group = document.createElement('div'); group.className = 'admin-row-actions';
+    group.append(button('Edit', 'panel-showall', () => fill(l, true)), button('Duplicate', 'panel-showall', () => fill(l, false)), button('Delete', 'panel-showall admin-del', () => remove(l)));
+    actions.append(group);
     tr.append(actions); tbody.append(tr);
   }
   const empty = $('admin-empty');
@@ -493,7 +516,12 @@ $('admin-import-btn').addEventListener('click', async () => {
       if (!user) { remember(false); try { localStorage.removeItem('kabani-admin-seen'); } catch (e) { /* ignore */ } show('admin-signin'); return; }
       $('admin-email').textContent = user.email;
       const owner = user.email && user.email.toLowerCase() === cfg.ownerEmail.toLowerCase() && user.emailVerified;
-      if (!owner) { remember(false); show('admin-denied'); return; }
+      if (!owner) {
+        remember(false);
+        const needsVerify = !!user.email && user.email.toLowerCase() === cfg.ownerEmail.toLowerCase() && !user.emailVerified;
+        $('admin-denied-default').hidden = needsVerify; $('admin-verify').hidden = !needsVerify;
+        show('admin-denied'); return;
+      }
       if (idleExpired()) { await expire(); return; } // the 30 days are over: the saved sign-in is no longer valid
       if (!seenAt()) touch();
       remember(true); show('admin-app'); await load();

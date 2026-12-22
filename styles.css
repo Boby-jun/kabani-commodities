@@ -953,7 +953,6 @@
       font-family: 'Montserrat', sans-serif; font-size: 15.5px; width: 100%; color: var(--ink); background: var(--white); border: 1px solid #8F9792; border-radius: 14px; padding: 15px 18px; min-height: 54px; outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .req-form select { appearance: none; padding-right: 44px; cursor: pointer; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23585E5B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 16px center / 18px no-repeat; }
     .req-form input:hover, .req-form select:hover, .req-form textarea:hover { border-color: var(--ink-soft); }
     .req-form input:focus, .req-form select:focus, .req-form textarea:focus { border-color: var(--tan); box-shadow: 0 0 0 1px var(--tan), 0 0 0 5px var(--tan-pale); }
     .req-form input::placeholder, .req-form textarea::placeholder { color: #6A716D; }
@@ -1023,19 +1022,6 @@
     .req-form .opt { font-weight: 500; color: var(--ink-soft); margin-left: 6px; font-size: 12.5px; }
 
     /* Port fields: type or pick from the country's ports */
-    .req-form .combo { position: relative; }
-    .req-form .combo input { padding-right: 52px; }
-    .req-form .combo-btn { position: absolute; right: 6px; top: 6px; bottom: 6px; width: 42px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; display: grid; place-items: center; }
-    .req-form .combo-btn:hover { background: var(--cream-soft); }
-    .req-form .combo-btn svg { width: 18px; height: 18px; fill: none; stroke: var(--ink-soft); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-    .req-form .combo-panel { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40; background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 8px; box-shadow: 0 2px 6px rgba(26,31,33,0.06), 0 22px 44px -14px rgba(26,31,33,0.22); }
-    .req-form .combo-panel[hidden] { display: none; }
-    .req-form .combo-panel ul { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; }
-    .req-form .combo-opt { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; cursor: pointer; text-align: left; font: 500 14.5px 'Montserrat', sans-serif; color: var(--ink); }
-    .req-form .combo-opt:hover, .req-form .combo-opt:focus-visible { background: var(--cream-soft); outline: none; }
-    .req-form .combo-opt[aria-selected="true"] { background: var(--tan-pale); font-weight: 600; }
-    .req-form .combo-main { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tan); }
-    .req-form .combo-hint { padding: 10px 12px; font-size: 13.5px; color: var(--ink-soft); }
 
     /* Log in dialog: client accounts are not open yet */
     .login-dialog .btn-primary:disabled { background: #DCDED9; border-color: #C3C7C0; color: #6A716D; box-shadow: none; cursor: not-allowed; transform: none; }
@@ -1436,3 +1422,88 @@
     .admin-email-form .admin-code-wrap { margin-top: 6px; }
     .admin-email-form .admin-code-wrap .btn-primary { align-self: flex-start; margin-top: 8px; }
     .admin-more .slicer-link { font-size: 13.5px; padding: 10px 0; }
+
+    /* Admin listings table: fits its card, aligned columns, compact action buttons */
+    .market-table.admin-table { width: 100%; }
+    .admin-table .col-go { white-space: nowrap; text-align: right; }
+    .admin-row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .admin-row-actions .panel-showall { padding: 7px 12px; font-size: 12.5px; min-height: 0; }
+    @media (min-width: 1181px) {
+      .admin-page .section-inner { max-width: 1320px; padding: 0 40px; }
+      .market-table.admin-table { table-layout: fixed; }
+      .admin-table thead th:first-child { width: 20%; }
+      .admin-table thead th:last-child { width: 140px; }
+      .admin-table th, .admin-table td { overflow-wrap: break-word; }
+      .admin-table td.cell-date { overflow-wrap: normal; }
+    }
+    @media (min-width: 1181px) and (max-width: 1439px) {
+      .admin-table .col-go { padding-left: 8px; white-space: normal; }
+      .admin-row-actions { flex-direction: column; align-items: stretch; }
+      .admin-row-actions .panel-showall { white-space: nowrap; text-align: center; padding: 7px 10px; }
+    }
+    @media (min-width: 721px) and (max-width: 1180px) {
+      /* Tablet: each listing becomes a card, like the public lists */
+      .admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
+      .admin-table tr { padding: 16px 22px; border-top: 1px solid var(--border); }
+      .admin-table tr:first-child { border-top: 0; }
+      .admin-table td { border: 0; padding: 4px 0; display: flex; justify-content: space-between; gap: 16px; text-align: right; }
+      .admin-table td::before { content: attr(data-label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); text-align: left; }
+      .admin-table td.cell-name { width: 100%; max-width: none; display: block; text-align: left; padding-bottom: 8px; }
+      .admin-table td.cell-name::before { content: none; }
+      .admin-table td.col-go { padding-top: 12px; display: block; text-align: left; }
+      .admin-table td.col-go::before { content: none; }
+      .admin-row-actions { justify-content: flex-start; }
+      .admin-table tbody tr:hover td { background: none; }
+    }
+    @media (min-width: 1440px) { .admin-table thead th:last-child { width: 236px; } }
+    @media (max-width: 720px) {
+      .admin-table .col-go { text-align: left; }
+      .admin-row-actions { justify-content: flex-start; flex-wrap: wrap; }
+      .admin-row-actions .panel-showall { min-height: 44px; padding: 10px 16px; font-size: 13.5px; }
+    }
+
+    /* ===== Dropdowns: one standard (reference: "Port of loading"). Markup and behaviour live in dropdown.js ===== */
+    :root { --menu-shadow: 0 2px 6px rgba(26,31,33,0.06), 0 22px 44px -14px rgba(26,31,33,0.22); }
+    .dd { position: relative; display: block; min-width: 0; }
+    .dd > select { position: absolute !important; left: 0; bottom: 0; width: 100% !important; height: 100% !important; min-height: 0 !important; margin: 0; opacity: 0; pointer-events: none; }
+    .dd > input { padding-right: 52px !important; }
+    .dd-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 10px 14px; text-align: left; cursor: pointer; font: 500 14.5px 'Montserrat', sans-serif; color: var(--ink); background: var(--white); border: 1px solid #8F9792; border-radius: 12px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .form-group .dd-btn { padding: 12px 14px; background: var(--cream-soft); border-color: var(--border); }
+    .req-form .dd-btn { min-height: 54px; padding: 15px 16px 15px 18px; font-size: 15.5px; background: var(--white); border-color: #8F9792; border-radius: 14px; }
+    .doc-ctl .dd-btn { min-height: 42px; padding: 8px 12px; font-size: 13.5px; font-weight: 600; }
+    .req-map .dd { min-width: 230px; }
+    .req-map .dd-btn { min-height: 42px; padding: 8px 12px; font-size: 14px; }
+    .dd-btn:hover, .req-form .dd-btn:hover { border-color: var(--ink-soft); }
+    .dd-btn:focus-visible, .dd-btn[aria-expanded="true"], .dd > select:focus + .dd-btn, .req-form .dd-btn:focus-visible, .req-form .dd-btn[aria-expanded="true"] { border-color: var(--tan); box-shadow: 0 0 0 1px var(--tan), 0 0 0 5px var(--tan-pale); }
+    .dd.is-invalid > .dd-btn { border-color: #B3261E; }
+    .dd-btn:disabled { opacity: 0.55; cursor: default; }
+    .dd-value { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .dd-value.is-placeholder { color: #5F6663; }
+    .dd-btn svg, .dd-toggle svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--ink-soft); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.18s ease-out; }
+    .dd.is-open > .dd-btn svg, .dd.is-open > .dd-toggle svg, .cc-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .dd-toggle { position: absolute; right: 6px; top: 6px; bottom: 6px; width: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; display: grid; place-items: center; }
+    .dd-toggle:hover { background: var(--cream-soft); }
+    .dd-panel { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 70; padding: 8px; text-align: left; text-transform: none; letter-spacing: 0; background: var(--white); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--menu-shadow); animation: dd-in 0.14s ease-out; }
+    .dd.dd-up > .dd-panel { top: auto; bottom: calc(100% + 8px); }
+    .dd-panel[hidden] { display: none; }
+    .dd-panel ul { position: relative; list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; overscroll-behavior: contain; }
+    .dd-opt { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; background: none; cursor: pointer; text-align: left; font: 500 14.5px/1.35 'Montserrat', sans-serif; color: var(--ink); }
+    .dd-opt:hover, .dd-opt:focus-visible { background: var(--cream-soft); outline: none; }
+    .dd-opt:focus-visible { box-shadow: inset 0 0 0 2px var(--tan); }
+    .dd-opt[aria-selected="true"] { background: var(--tan-pale); font-weight: 600; }
+    .dd-tag { flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tan); }
+    .dd-hint { padding: 10px 12px; font-size: 13.5px; font-weight: 500; line-height: 1.45; color: var(--ink-soft); }
+    .vol .dd-panel { left: auto; width: max(100%, 200px); }
+    @keyframes dd-in { from { transform: translateY(-4px); } }
+    @media (prefers-reduced-motion: reduce) { .dd-panel { animation: none; } .dd-btn svg, .dd-toggle svg { transition: none; } }
+    @media (max-width: 720px) { .dd-btn, .req-form .dd-btn { font-size: 16px; } }
+    /* The tick-box menus (table filters, commodities of interest) and the phone country code share the same panel. */
+    .slicer-panel, .contact-form .ms-panel, .contact-form .cc-panel, .req-form .cc-panel, .market-table th .slicer-panel { border-radius: 16px; box-shadow: var(--menu-shadow); }
+    .contact-form .ms-panel, .contact-form .cc-panel, .req-form .cc-panel { padding: 8px; }
+    .slicer-opt { border-radius: 10px; }
+    .slicer-group > legend { float: left; width: 100%; }   /* keeps the divider above the group name, not through it */
+    .slicer-group > legend + * { clear: both; }
+    .doc-groups { overflow: visible; }   /* a status list must be able to open past the card */
+    .doc-groups > :first-child { border-radius: 15px 15px 0 0; }
+    .doc-groups > :last-child { border-radius: 0 0 15px 15px; }

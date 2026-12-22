@@ -13,7 +13,7 @@
   <link rel="icon" href="favicon.ico" sizes="48x48" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <link rel="stylesheet" href="styles.css?v=5601d1da" />
+  <link rel="stylesheet" href="styles.css?v=ef07aa49" />
 </head>
 <body>
 
@@ -116,9 +116,9 @@
               </div>
               <div class="form-row">
                 <div class="form-group"><label for="rq-pol">Port of loading <span class="opt">optional</span></label>
-                  <div class="combo" data-combo="port_loading"><input id="rq-pol" name="port_loading" type="text" maxlength="160" placeholder="Fills in from the origin, e.g. Mombasa" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rq-pol-list" /><button type="button" class="combo-btn" tabindex="-1" aria-label="Show the list of ports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="combo-panel" hidden><ul id="rq-pol-list" role="listbox"></ul></div></div></div>
+                  <input data-combo="port_loading" id="rq-pol" name="port_loading" type="text" maxlength="160" placeholder="e.g. Mombasa" autocomplete="off" /></div>
                 <div class="form-group"><label for="rq-pod">Port of destination</label>
-                  <div class="combo" data-combo="port_destination"><input id="rq-pod" name="port_destination" type="text" maxlength="160" placeholder="Fills in from the country, e.g. Rotterdam" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rq-pod-list" required /><button type="button" class="combo-btn" tabindex="-1" aria-label="Show the list of ports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="combo-panel" hidden><ul id="rq-pod-list" role="listbox"></ul></div></div></div>
+                  <input data-combo="port_destination" id="rq-pod" name="port_destination" type="text" maxlength="160" placeholder="e.g. Rotterdam" autocomplete="off" required /></div>
               </div>
             </div>
             <div class="form-section">
@@ -234,6 +234,7 @@
     <p class="login-admin"><a href="admin.html">Are you an admin?</a></p>
   </dialog>
   <script src="firebase-config.js?v=265e529c"></script>
-  <script src="site.js?v=4e51eccd"></script>
+  <script src="dropdown.js?v=ae3760a0"></script>
+  <script src="site.js?v=0657972a"></script>
 </body>
 </html>

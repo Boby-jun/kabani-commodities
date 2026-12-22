@@ -112,6 +112,7 @@ FOOT = SCALE_CW + f"""
     <p class="login-admin"><a href="admin.html">Are you an admin?</a></p>
   </dialog>
   <script src="firebase-config.js"></script>
+  <script src="dropdown.js"></script>
   <script src="site.js"></script>
 </body>
 </html>
@@ -532,9 +533,9 @@ def market():
               </div>
               <div class="form-row">
                 <div class="form-group"><label for="rq-pol">Port of loading <span class="opt">optional</span></label>
-                  <div class="combo" data-combo="port_loading"><input id="rq-pol" name="port_loading" type="text" maxlength="160" placeholder="Fills in from the origin, e.g. Mombasa" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rq-pol-list" /><button type="button" class="combo-btn" tabindex="-1" aria-label="Show the list of ports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="combo-panel" hidden><ul id="rq-pol-list" role="listbox"></ul></div></div></div>
+                  <input data-combo="port_loading" id="rq-pol" name="port_loading" type="text" maxlength="160" placeholder="e.g. Mombasa" autocomplete="off" /></div>
                 <div class="form-group"><label for="rq-pod">Port of destination</label>
-                  <div class="combo" data-combo="port_destination"><input id="rq-pod" name="port_destination" type="text" maxlength="160" placeholder="Fills in from the country, e.g. Rotterdam" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rq-pod-list" required /><button type="button" class="combo-btn" tabindex="-1" aria-label="Show the list of ports"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="combo-panel" hidden><ul id="rq-pod-list" role="listbox"></ul></div></div></div>
+                  <input data-combo="port_destination" id="rq-pod" name="port_destination" type="text" maxlength="160" placeholder="e.g. Rotterdam" autocomplete="off" required /></div>
               </div>
             </div>
             <div class="form-section">
@@ -685,7 +686,13 @@ def admin():
 
       <section class="admin-card" id="admin-denied" hidden>
         <h2>This area is for the Kabani team</h2>
-        <p>Client accounts are under construction. Please <a href="contact.html">contact us</a> if you have any questions, or sign out and try again with a different account.</p>
+        <p id="admin-denied-default">Client accounts are under construction. Please <a href="contact.html">contact us</a> if you have any questions, or sign out and try again with a different account.</p>
+        <div id="admin-verify" hidden>
+          <p>This is the admin address, but it is not verified yet. Saving an access code resets that. Verify it once and you are in: we email you a link, you open it, then continue here.</p>
+          <p class="admin-more"><button type="button" class="btn-primary" id="admin-verify-send">Email me a verification link</button></p>
+          <p class="admin-more"><button type="button" class="slicer-link" id="admin-verify-done">I opened the link, continue</button></p>
+          <p class="admin-sent" id="admin-verify-msg" role="status" hidden></p>
+        </div>
       </section>
 
       <div id="admin-app" hidden>
@@ -723,7 +730,7 @@ def admin():
             <div class="form-group"><label for="f-origin" id="l-origin">Country of origin</label><input id="f-origin" type="text" maxlength="160" list="country-list" placeholder="Start typing, e.g. Kenya" /></div>
             <div class="form-group"><label for="f-volume">Volume</label><input id="f-volume" type="text" maxlength="160" placeholder="For example 40 t per month, or 2 containers" required /></div>
             <div class="form-group"><label for="f-quality">Quality / grade</label><input id="f-quality" type="text" maxlength="160" placeholder="" /></div>
-            <div class="form-group"><label for="f-when" id="l-when">Date of export / shipment</label><input id="f-when" type="text" maxlength="160" list="when-list" placeholder="Pick a suggestion or type, e.g. March 2027" /><datalist id="when-list"></datalist></div>
+            <div class="form-group"><label for="f-when" id="l-when">Date of export / shipment</label><input id="f-when" type="text" maxlength="160" list="when-list" placeholder="e.g. March 2027" /><datalist id="when-list"></datalist></div>
             <div class="form-group" data-demand><label for="f-port">Destination port</label><input id="f-port" type="text" maxlength="160" placeholder="For example Rotterdam" /></div>
             <div class="form-group" data-demand><label for="f-country">Destination country</label><input id="f-country" type="text" maxlength="160" list="country-list" placeholder="Start typing, e.g. Netherlands" /></div>
           </div>
@@ -757,6 +764,7 @@ def admin():
   </main>
   <script type="application/json" id="admin-data">{{"commodities": {cm}, "countries": {countries}, "seed": {seed}, "topics": {topics}, "docs": {json.dumps(DOCS, ensure_ascii=False)}}}</script>
   <script src="firebase-config.js"></script>
+  <script src="dropdown.js"></script>
   <script type="module" src="admin.js"></script>
 </body>
 </html>
@@ -815,16 +823,17 @@ if inline:
     [shutil.copy(os.path.join(HERE, "images", n), os.path.join(out, "images", n)) for n in ("hero-connection.webp", "hero-connection-sm.webp")]
     css = open(os.path.join(HERE, "styles.css"), encoding="utf-8").read()
     js = open(os.path.join(HERE, "site.js"), encoding="utf-8").read()
+    ddjs = open(os.path.join(HERE, "dropdown.js"), encoding="utf-8").read()
     cfgjs = open(os.path.join(HERE, "firebase-config.js"), encoding="utf-8").read()
     for k in pages:
-        pages[k] = pages[k].replace('<link rel="stylesheet" href="styles.css" />', f"<style>\n{css}</style>").replace('<script src="site.js"></script>', f"<script>\n{js}</script>").replace('<script src="firebase-config.js"></script>', f"<script>\n{cfgjs}</script>")
+        pages[k] = pages[k].replace('<link rel="stylesheet" href="styles.css" />', f"<style>\n{css}</style>").replace('<script src="site.js"></script>', f"<script>\n{js}</script>").replace('<script src="dropdown.js"></script>', f"<script>\n{ddjs}</script>").replace('<script src="firebase-config.js"></script>', f"<script>\n{cfgjs}</script>")
 if not inline:
     # Fingerprint the assets so browsers fetch the new CSS/JS after every deploy instead of a cached copy.
     import hashlib
     def _v(fn):
         return hashlib.md5(open(os.path.join(HERE, fn), "rb").read()).hexdigest()[:8]
     for k in pages:
-        for fn in ("styles.css", "site.js", "admin.js", "firebase-config.js"):
+        for fn in ("styles.css", "dropdown.js", "site.js", "admin.js", "firebase-config.js"):
             pages[k] = pages[k].replace(f'"{fn}"', f'"{fn}?v={_v(fn)}"')
 for name, content in pages.items():
     open(os.path.join(out, name), "w", encoding="utf-8").write(content)

@@ -226,46 +226,22 @@ function handleContactForm(e) {
   Object.keys(PORTS).forEach(function (k) { keys[k.toLowerCase()] = k; });
   var WORLD = []; Object.keys(PORTS).forEach(function (k) { if (WORLD.indexOf(PORTS[k][0]) < 0) WORLD.push(PORTS[k][0]); }); WORLD.sort();
   function portsFor(country) { var k = keys[String(country || '').trim().toLowerCase()]; return k ? PORTS[k] : null; }
-  var combos = [].map.call(form.querySelectorAll('.combo'), function (root) {
-    var input = root.querySelector('input'), btn = root.querySelector('.combo-btn'), panel = root.querySelector('.combo-panel'), ul = root.querySelector('ul');
-    var country = document.getElementById(root.getAttribute('data-combo') === 'port_loading' ? 'rq-origin' : 'rq-dcountry');
+  var combos = [].map.call(form.querySelectorAll('input[data-combo]'), function (input) {
+    var country = document.getElementById(input.getAttribute('data-combo') === 'port_loading' ? 'rq-origin' : 'rq-dcountry');
     var lastAuto = '', edited = false;
-    function list() { return portsFor(country.value) || WORLD; }
-    function setOpen(o) { panel.hidden = !o; input.setAttribute('aria-expanded', o ? 'true' : 'false'); }
-    function render(filter) {
-      var q = (filter || '').toLowerCase(), known = portsFor(country.value); ul.textContent = '';
-      var items = list().filter(function (p) { return !q || p.toLowerCase().indexOf(q) >= 0; });
-      if (!known) { var h = document.createElement('li'); h.className = 'combo-hint'; h.textContent = 'Pick a country above to see its ports'; ul.appendChild(h); }
-      items.forEach(function (p, i) {
-        var li = document.createElement('li'); li.setAttribute('role', 'presentation');
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'combo-opt'; b.setAttribute('role', 'option'); b.textContent = p;
-        if (known && i === 0 && !q) { var tag = document.createElement('span'); tag.className = 'combo-main'; tag.textContent = 'main port'; b.appendChild(tag); }
-        if (p === input.value) b.setAttribute('aria-selected', 'true');
-        b.addEventListener('click', function () { input.value = p; edited = p !== lastAuto; setOpen(false); input.dispatchEvent(new Event('change')); input.focus(); });
-        li.appendChild(b); ul.appendChild(li);
-      });
-      if (!items.length) { var e = document.createElement('li'); e.className = 'combo-hint'; e.textContent = 'No match: keep your own entry'; ul.appendChild(e); }
-    }
+    input.addEventListener('input', function () { edited = input.value !== lastAuto; });
+    KabaniDropdown.combo(input, function (typed) {
+      var known = portsFor(country.value), q = typed.toLowerCase();
+      var items = (known || WORLD).filter(function (p) { return !q || p.toLowerCase().indexOf(q) >= 0; })
+        .map(function (p, i) { return { value: p, tag: known && i === 0 && !q ? 'main port' : '' }; });
+      return { items: items, hint: known ? '' : 'Pick a country above to see its ports' };
+    });
     function fromCountry() {
       var ps = portsFor(country.value); if (!ps) return;
       if (!edited || !input.value || input.value === lastAuto) { input.value = ps[0]; lastAuto = ps[0]; edited = false; }
     }
     country.addEventListener('input', fromCountry); country.addEventListener('change', fromCountry);
-    btn.addEventListener('click', function () { if (panel.hidden) { render(''); setOpen(true); } else setOpen(false); });
-    input.addEventListener('focus', function () { render(''); setOpen(true); });
-    input.addEventListener('input', function () { edited = input.value !== lastAuto; render(input.value); setOpen(true); });
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown') { render(panel.hidden ? '' : input.value === lastAuto ? '' : input.value); setOpen(true); var f = ul.querySelector('button'); if (f) f.focus(); e.preventDefault(); }
-      if (e.key === 'Escape') setOpen(false);
-    });
-    ul.addEventListener('keydown', function (e) {
-      var bs = [].slice.call(ul.querySelectorAll('button')), i = bs.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown' && bs[i + 1]) { bs[i + 1].focus(); e.preventDefault(); }
-      if (e.key === 'ArrowUp') { if (i > 0) bs[i - 1].focus(); else input.focus(); e.preventDefault(); }
-      if (e.key === 'Escape') { setOpen(false); input.focus(); }
-    });
-    document.addEventListener('click', function (e) { if (!panel.hidden && !root.contains(e.target)) setOpen(false); });
-    return { reset: function () { lastAuto = ''; edited = false; setOpen(false); } };
+    return { reset: function () { lastAuto = ''; edited = false; } };
   });
   form.addEventListener('reset', function () { setTimeout(function () { combos.forEach(function (c) { c.reset(); }); }, 0); });
   sync();
@@ -941,4 +917,19 @@ var MarketFilter = (function () {
     });
     list.hidden = !any; if (empty) empty.hidden = any;
   }).catch(function () { /* keep the full list */ }).then(function () { list.classList.remove('is-loading'); });
+})();
+
+/* Single-choice buttons ("I want to", "I am a"): clicking the selected one again clears it. The field stays required. */
+(function clearableChoices() {
+  [].forEach.call(document.querySelectorAll('.chip input[type="radio"]'), function (radio) {
+    var was = false;
+    function remember() { was = radio.checked; }
+    radio.addEventListener('pointerdown', remember);
+    radio.addEventListener('keydown', function (e) { if (e.key === ' ') remember(); });
+    radio.addEventListener('click', function () {
+      if (!was) return;
+      was = false; radio.checked = false;
+      radio.dispatchEvent(new Event('change', { bubbles: true }));   // the form's questions follow the choice
+    });
+  });
 })();
